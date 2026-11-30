@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f2e9">
+  <meta name="description" content="一个从上次停下的位置继续的 ML Infra 学习播放器。Markdown 管理课程，进度留在你的设备。">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>ML Infra · Learning in Progress</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/icon-180.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div class="page">
+    <header class="masthead">
+      <a class="brand" href="./" aria-label="ML Infra 首页">
+        <img src="./assets/icon.svg" alt="" width="38" height="38">
+        <span>ML INFRA<small>EDUCATION / FIELD NOTES</small></span>
+      </a>
+      <span class="local-badge"><i></i><span id="storage-label">进度留在本机</span></span>
+    </header>
+    <p id="network-notice" class="notice" hidden>当前离线。课程清单和已保存进度仍可查看，播放 YouTube 需要联网。</p>
+    <p id="storage-notice" class="notice warning" role="status" hidden></p>
+    <p id="update-notice" class="notice" hidden>新版本已准备好。请关闭所有此应用窗口再重新打开，观看进度不会因此清除。</p>
+    <main id="main">
+      <section id="watch-view" aria-labelledby="watch-heading">
+        <div class="section-heading">
+          <div><p class="eyebrow">LEARNING, IN PROGRESS</p><h1 id="watch-heading">从上次停下的地方。</h1></div>
+          <span class="edition">A LITTLE, OFTEN.<br>每次一点，接着往前。</span>
+        </div>
+        <div class="study-layout">
+          <div class="watch-column">
+            <article class="study-card">
+              <div class="course-heading">
+                <p class="eyebrow"><span id="course-number">01</span> / <span id="course-topic">YOUR NEXT SESSION</span></p>
+                <h2 id="course-title">正在读取课程清单</h2>
+                <p id="course-meta" class="muted">不需要登录，进度保存在此设备。</p>
+              </div>
+              <div class="player-shell">
+                <div id="player-cover" class="player-cover">
+                  <div class="signal-art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+                  <button id="start-player" class="start-player" disabled>
+                    <span class="play-disc" aria-hidden="true">&#9654;</span>
+                    <span id="start-label">加载课程中</span>
+                  </button>
+                  <p>YOUTUBE PLAYER · 在这里看，自动记进度</p>
+                </div>
+                <div id="youtube-mount" hidden></div>
+              </div>
+              <div class="player-footer">
+                <div class="lesson-line"><strong id="lesson-title">尚未开始</strong><span id="transport-state">READY WHEN YOU ARE</span></div>
+                <div class="progress-track" aria-hidden="true"><span id="progress-fill"></span></div>
+                <div class="time-line"><span id="playback-time">0:00</span><span id="save-label">播放后每 2 秒自动保存</span></div>
+                <div class="transport" aria-label="播放控制">
+                  <button id="backward" class="icon-button" aria-label="回退 15 秒" disabled>−15<span>秒</span></button>
+                  <button id="play-toggle" class="primary" disabled>开始学习 <span aria-hidden="true">↗</span></button>
+                  <button id="forward" class="icon-button" aria-label="快进 15 秒" disabled>+15<span>秒</span></button>
+                </div>
+                <div class="player-options">
+                  <label>倍速 <select id="playback-rate" aria-label="播放倍速"><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></label>
+                  <button id="next-lesson" class="text-button" disabled>下一讲 <span aria-hidden="true">→</span></button>
+                  <a id="youtube-link" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer">在 YouTube 打开 ↗</a>
+                </div>
+                <p id="player-message" class="inline-message" role="status" hidden></p>
+                <button id="retry-player" class="secondary" hidden>重新连接播放器</button>
+              </div>
+            </article>
+            <div class="context-note"><span class="note-number">01—</span><p><strong>不必一次看完。</strong>暂停或离开都可以。下次打开，默认提前回退几秒，帮你接上思路。</p></div>
+          </div>
+          <aside class="study-rail" aria-label="当前课程目录">
+            <div class="rail-heading"><h2>这一门课</h2><span id="queue-count" class="mono">COLLECTION</span></div>
+            <p id="course-description" class="course-description"></p>
+            <ol id="lesson-list" class="lesson-list"></ol>
+            <p id="queue-hint" class="small-note"></p>
+            <div class="resources">
+              <p class="eyebrow">KEEP EXPLORING</p>
+              <div id="resource-links"></div>
+              <a id="markdown-link" href="./catalog.json" target="_blank" rel="noopener">查看课程 Markdown ↗</a>
+            </div>
+          </aside>
+        </div>
+      </section>
+      <section id="catalog-view" aria-labelledby="catalog-heading" hidden>
+        <div class="section-heading"><div><p class="eyebrow">A SMALL, INTENTIONAL LIBRARY</p><h1 id="catalog-heading">你的课程书架。</h1></div><span id="catalog-count" class="edition"></span></div>
+        <div class="catalog-tools"><label class="search-box"><span>查找课程</span><input id="course-search" type="search" placeholder="课程、讲师或主题…" autocomplete="off"></label><div id="topic-filters" class="filters" aria-label="按主题筛选"></div></div>
+        <div id="course-list" class="course-list"></div>
+        <p id="empty-search" class="empty-message" hidden>没有找到对应课程。试试其他关键词。</p>
+        <p class="small-note">课程来自仓库中的 Markdown。添加或修改文件后重新构建网站，即可更新清单；观看进度不会写入仓库。</p>
+      </section>
+      <section id="data-view" aria-labelledby="data-heading" hidden>
+        <div class="section-heading"><div><p class="eyebrow">YOUR DEVICE, YOUR PROGRESS</p><h1 id="data-heading">把进度留好。</h1></div><span class="edition">LOCAL FIRST.<br>不需要账号。</span></div>
+        <div class="settings-grid">
+          <article class="settings-card"><span class="note-number">01 / RESUME</span><h2>接上思路</h2><p>续播时往前退一点，不用重新找上下文。</p><label class="setting-row">续播回退<select id="rewind-setting"><option value="0">不回退</option><option value="10">10 秒</option><option value="15">15 秒</option></select></label></article>
+          <article class="settings-card"><span class="note-number">02 / BACKUP</span><h2>给进度留个副本</h2><p id="backup-summary">暂无观看进度。</p><div class="button-row"><button id="export-progress" class="secondary">导出进度</button><label class="secondary file-button">导入备份<input id="import-progress" type="file" accept=".json,application/json"></label></div><button id="export-recovery" class="text-button" hidden>下载损坏存档的原始文件</button><p class="small-note">导入时合并记录。同一视频保留时间戳较新的位置，不会把“最远位置”误当成最新位置。</p></article>
+          <article class="settings-card install-card"><span class="note-number">03 / ONE TAP AWAY</span><h2>放到手机主屏幕</h2><p>iPhone：用 Safari 打开网站，点“分享”，选择“添加到主屏幕”。Android：在浏览器菜单选择“安装应用”或“添加到主屏幕”。</p><p id="install-status" class="small-note">之后固定从主屏幕入口观看，避免在不同浏览器之间切换。</p></article>
+          <article class="settings-card"><span class="note-number">04 / GOOD TO KNOW</span><h2>本地，不等于永久</h2><p>清除网站数据、换手机或浏览器回收存储，都可能丢失进度。请定期导出备份；进度不会自动跨设备同步。</p><button id="persist-storage" class="text-button">请求浏览器保留本地数据</button><p class="small-note">YouTube 视频仍需要联网；原生 App 中的观看进度无法同步进来。嵌入播放器适用 YouTube 的隐私政策。</p><button id="clear-progress" class="danger-link">清除本应用的本地进度</button></article>
+        </div>
+        <p id="data-message" class="notice" role="status" hidden></p>
+      </section>
+    </main>
+    <footer class="site-footer"><span>EDUCATION / ML INFRA</span><span>课程在仓库里，下一分钟在你手里。</span></footer>
+  </div>
+  <nav class="bottom-nav" aria-label="主要导航">
+    <button data-view="watch" aria-controls="watch-view" aria-current="page"><span aria-hidden="true">▷</span>继续学习</button>
+    <button data-view="catalog" aria-controls="catalog-view"><span aria-hidden="true">▤</span>课程书架</button>
+    <button data-view="data" aria-controls="data-view"><span aria-hidden="true">⌑</span>我的进度</button>
+  </nav>
+  <noscript><p class="notice">需要启用 JavaScript 才能使用播放器。课程原文位于仓库的 collections 目录。</p></noscript>
+</body>
+</html>

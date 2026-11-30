@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import { parseCourse, parseYouTube, createCatalog } from '../scripts/catalog.mjs';
+
+const markdown = [
+  '---', 'id: test-course', 'title: Test Course', 'author: Teacher',
+  'topic: Systems', 'language: English', 'order: 1', '---', '',
+  'A course.', '', '## Videos', '- [First](https://youtu.be/aircAruvnKk)',
+  '', '## Resources', '- [Notes](https://example.com/notes)',
+].join('\n');
+
+test('YouTube links accept only known hosts and valid IDs', () => {
+  assert.equal(parseYouTube('https://youtu.be/aircAruvnKk?t=3').videoId, 'aircAruvnKk');
+  assert.equal(parseYouTube('https://www.youtube.com/watch?v=aircAruvnKk&list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi').playlistId, 'PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi');
+  for (const value of ['javascript:alert(1)', 'https://youtube.com.evil.test/watch?v=aircAruvnKk', 'https://www.youtube.com/watch?v=no', 'http://youtu.be/aircAruvnKk']) {
+    assert.throws(() => parseYouTube(value));
+  }
+});
+
+test('Markdown parses human-readable video and resource links', () => {
+  const course = parseCourse(markdown, 'test.md');
+  assert.equal(course.id, 'test-course');
+  assert.equal(course.description, 'A course.');
+  assert.deepEqual(course.videos, [{ id: 'aircAruvnKk', title: 'First' }]);
+  assert.equal(course.markdown, 'collections/test.md');
+  assert.equal(course.resources[0].url, 'https://example.com/notes');
+  assert.equal(parseCourse(markdown.replaceAll('\n', '\r\n'), 'test.md').id, course.id);
+});
+
+test('Catalog validation catches typo, duplicate IDs, broken links, and missing sources', () => {
+  assert.throws(() => parseCourse(markdown.replace('topic:', 'tpoic:'), 'x.md'));
+  assert.throws(() => parseCourse(markdown.replace('order: 1', 'order: nope'), 'x.md'));
+  assert.throws(() => parseCourse(markdown.replace('- [First](https://youtu.be/aircAruvnKk)', ''), 'x.md'));
+  assert.throws(() => parseCourse(markdown.replace('https://example.com/notes', 'https://user:password@example.com/notes'), 'x.md'));
+  assert.throws(() => createCatalog([{ name: 'a.md', content: markdown }, { name: 'b.md', content: markdown }]));
+});
+
+test('All seven checked-in collections build without network or secrets', async () => {
+  const directory = new URL('../collections/', import.meta.url);
+  const files = [];
+  for (const name of await readdir(directory)) files.push({ name, content: await readFile(new URL(name, directory), 'utf8') });
+  const catalog = createCatalog(files);
+  assert.equal(catalog.courses.length, 7);
+  assert.equal(catalog.courses[0].id, 'stanford-cs336');
+  assert.equal(catalog.courses.find(course => course.id === 'wangshusen-distributed-ml').videos.length, 4);
+  assert.equal(catalog.courses.find(course => course.id === 'three-blue-one-brown').videos.length, 10);
+  assert.ok(!JSON.stringify(catalog).includes('larkoffice'));
+});
