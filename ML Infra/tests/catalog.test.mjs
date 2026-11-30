@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { parseCourse, parseYouTube, createCatalog } from '../scripts/catalog.mjs';
+import { groupCourses } from '../site/lib/library.mjs';
+import { emptyState, recordProgress } from '../site/lib/model.mjs';
 
 const markdown = [
   '---', 'id: test-course', 'title: Test Course', 'author: Teacher',
@@ -36,14 +38,28 @@ test('Catalog validation catches typo, duplicate IDs, broken links, and missing 
   assert.throws(() => createCatalog([{ name: 'a.md', content: markdown }, { name: 'b.md', content: markdown }]));
 });
 
-test('All seven checked-in collections build without network or secrets', async () => {
+test('All ten checked-in collections build without network or secrets', async () => {
   const directory = new URL('../collections/', import.meta.url);
   const files = [];
   for (const name of await readdir(directory)) files.push({ name, content: await readFile(new URL(name, directory), 'utf8') });
   const catalog = createCatalog(files);
-  assert.equal(catalog.courses.length, 7);
+  assert.equal(catalog.courses.length, 10);
   assert.equal(catalog.courses[0].id, 'stanford-cs336');
   assert.equal(catalog.courses.find(course => course.id === 'wangshusen-distributed-ml').videos.length, 4);
   assert.equal(catalog.courses.find(course => course.id === 'three-blue-one-brown').videos.length, 10);
+  const wang = groupCourses(catalog.courses, emptyState()).find(group => group.author === '王树森');
+  assert.deepEqual(wang.courses.map(item => [item.course.id, item.course.videos.length]), [
+    ['wangshusen-recommender-systems', 45],
+    ['wangshusen-rnn-transformer', 13],
+    ['wangshusen-distributed-ml', 4],
+    ['wangshusen-reinforcement-learning', 21],
+  ]);
+  assert.equal(wang.courses.reduce((count, item) => count + item.course.videos.length, 0), 83);
+  const state = recordProgress(emptyState(), 'wangshusen-distributed-ml', {
+    videoId: 'gVcnOe6_c6Q', index: 0, position: 100, duration: 1500, rate: 1, completed: false,
+  });
+  const restored = groupCourses(catalog.courses, state).find(group => group.author === '王树森');
+  assert.equal(restored.courses.find(item => item.course.id === 'wangshusen-distributed-ml').progress.started, 1);
+  assert.equal(restored.courses.find(item => item.course.id === 'wangshusen-recommender-systems').progress.started, 0);
   assert.ok(!JSON.stringify(catalog).includes('larkoffice'));
 });
