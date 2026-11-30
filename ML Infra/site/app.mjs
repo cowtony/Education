@@ -2,6 +2,7 @@ import { ProgressStore, STORAGE_KEY } from './lib/storage.mjs';
 import { currentRecord, formatTime, youtubeLink, own } from './lib/model.mjs';
 import { loadYouTube } from './lib/youtube.mjs';
 import { PlaybackSession } from './lib/player.mjs';
+import { courseQueue, courseVideos, courseProgress, groupCourses, latestPlayback, videoProgress } from './lib/library.mjs';
 
 const $ = id => document.getElementById(id);
 const make = (tag, className, text) => {
@@ -10,6 +11,23 @@ const make = (tag, className, text) => {
   if (text !== undefined) element.textContent = text;
   return element;
 };
+function icon(name, className = '') {
+  const element = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  element.setAttribute('class', 'icon ' + className);
+  element.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', '#icon-' + name);
+  element.append(use);
+  return element;
+}
+function progressBar(percent) {
+  const track = make('div', 'progress-track');
+  track.setAttribute('aria-hidden', 'true');
+  const fill = make('span');
+  fill.style.width = Math.max(0, Math.min(100, percent || 0)) + '%';
+  track.append(fill);
+  return track;
+}
 let browserStorage;
 try { browserStorage = window.localStorage; } catch { /* ProgressStore explains the fallback. */ }
 const store = new ProgressStore(browserStorage);
@@ -18,9 +36,14 @@ let selected;
 let session;
 let loadSequence = 0;
 let readyTimer;
-let view = 'watch';
-let topic = 'all';
-let previewIndex = null;
+let view = 'catalog';
+let statusFilter = 'all';
+let previewVideoId = null;
+let resumeDismissed = false;
+let queueSignature = '';
+let lessonRows = [];
+const expandedAuthors = new Set();
+const expandedProgress = new Set();
 
 function message(id, text) {
   $(id).textContent = text;
@@ -34,16 +57,17 @@ function showStorage() {
 }
 
 function queue() {
-  return session?.queue.length ? session.queue : (selected?.videos.map(video => video.id) || []);
+  return session?.queue.length ? session.queue : selected ? courseQueue(selected, store.state) : [];
 }
 
 function currentPosition() {
   const live = session?.ready && !session.restoring ? session.snapshot() : null;
   if (live) return live;
-  if (previewIndex !== null) {
-    const id = queue()[previewIndex];
+  if (previewVideoId !== null) {
+    const id = previewVideoId;
     const course = own(store.state.courses, selected.id);
-    return { videoId: id, index: previewIndex, ...(course && id ? own(course.videos, id) : { position: 0, duration: 0 }) };
+    const record = course && own(course.videos, id);
+    return { ...record, videoId: id, index: Math.max(0, queue().indexOf(id)), position: record?.position || 0, duration: record?.duration || 0 };
   }
   return selected ? currentRecord(store.state, selected.id) : null;
 }
@@ -55,7 +79,7 @@ function renderNow() {
   const courseProgress = own(store.state.courses, selected.id);
   const savedHere = courseProgress && position?.videoId ? own(courseProgress.videos, position.videoId) : null;
   const index = position?.index ?? 0;
-  const title = selected.videos.find(video => video.id === position?.videoId)?.title || selected.videos[index]?.title;
+  const title = selected.videos.find(video => video.id === position?.videoId)?.title || (!position?.videoId ? selected.videos[index]?.title : null);
   $('lesson-title').textContent = title || '第 ' + (index + 1) + ' 讲 · YouTube 合集';
   $('playback-time').textContent = formatTime(position?.position || 0) + (position?.duration ? ' / ' + formatTime(position.duration) : '');
   $('progress-fill').style.width = (position?.duration ? Math.min(100, 100 * position.position / position.duration) : 0) + '%';
@@ -66,43 +90,75 @@ function renderNow() {
   $('forward').disabled = !usable;
   $('next-lesson').disabled = index + 1 >= queue().length;
   $('play-toggle').disabled = false;
-  $('play-toggle').textContent = session?.state === 1 ? '暂停一下' : session && !usable ? '正在连接…' : saved ? '继续播放 ↗' : '开始学习 ↗';
-  const labels = { '-1': 'READY WHEN YOU ARE', 0: 'LECTURE COMPLETE', 1: 'NOW PLAYING', 2: 'PAUSED', 3: 'BUFFERING', 5: 'READY TO CONTINUE' };
-  $('transport-state').textContent = labels[session?.state ?? -1] || 'READY';
+  $('play-toggle').textContent = session?.state === 1 ? '暂停' : session && !usable ? '正在连接…' : saved ? '继续播放' : '播放';
+  const labels = { '-1': '等待播放', 0: '本讲结束', 1: '播放中', 2: '已暂停', 3: '缓冲中', 5: '已就绪' };
+  $('transport-state').textContent = labels[session?.state ?? -1] || '等待播放';
   const rate = String(store.state.settings.rate);
   if (![...$('playback-rate').options].some(option => option.value === rate)) $('playback-rate').append(new Option(rate + '×', rate));
   $('playback-rate').value = rate;
+  updateLessonRows();
   showStorage();
 }
 
+function lessonRow(course, video, track = false) {
+  const item = make('li');
+  const button = make('button', 'lesson-button');
+  const number = video.index === null ? '—' : String(video.index + 1).padStart(2, '0');
+  const copy = make('span', 'lesson-copy');
+  const info = make('span', 'lesson-progress');
+  const status = make('span', '', video.progress.status);
+  const time = make('span', '', video.progress.time ? '位置 ' + video.progress.time : '');
+  info.append(status, time);
+  const bar = progressBar(video.progress.percent);
+  bar.hidden = !video.record || video.progress.percent === null;
+  copy.append(make('span', 'lesson-title', video.title), info, bar);
+  const marker = icon(video.progress.completed ? 'check' : 'play');
+  button.append(make('span', 'lesson-number', number), copy, marker);
+  button.addEventListener('click', () => selectCourse(course.id, video.id, true));
+  item.append(button);
+  if (track) lessonRows.push({ id: video.id, button, status, time, bar, marker: marker.firstElementChild });
+  return item;
+}
+
+function updateLessonRows() {
+  if (!selected) return;
+  const records = own(store.state.courses, selected.id)?.videos || {};
+  const activeId = currentPosition()?.videoId;
+  for (const row of lessonRows) {
+    const record = own(records, row.id);
+    const progress = videoProgress(record);
+    row.button.setAttribute('aria-current', String(row.id === activeId));
+    row.status.textContent = progress.status;
+    row.time.textContent = progress.time ? '位置 ' + progress.time : '';
+    row.bar.hidden = !record || progress.percent === null;
+    row.bar.firstElementChild.style.width = (progress.percent || 0) + '%';
+    row.marker.setAttribute('href', '#icon-' + (progress.completed ? 'check' : 'play'));
+  }
+  const progress = courseProgress(selected, store.state);
+  $('course-completion').replaceChildren(make('span', '', progress.label));
+  if (progress.percent !== null) $('course-completion').append(progressBar(progress.percent));
+}
+
 function renderQueue() {
-  const ids = queue();
-  const index = currentPosition()?.index ?? 0;
-  $('queue-count').textContent = ids.length ? ids.length + ' LECTURES' : 'YOUTUBE PLAYLIST';
-  $('lesson-list').replaceChildren();
-  const saved = own(store.state.courses, selected.id);
-  ids.forEach((id, itemIndex) => {
-    const item = make('li');
-    const button = make('button', 'lesson-button');
-    const title = selected.videos.find(video => video.id === id)?.title || '第 ' + (itemIndex + 1) + ' 讲';
-    button.setAttribute('aria-current', String(itemIndex === index));
-    button.append(make('span', 'number', String(itemIndex + 1).padStart(2, '0')), make('span', 'title', title));
-    const record = saved && own(saved.videos, id);
-    button.append(make('span', 'check', record?.completed ? '已看' : itemIndex === index ? '▷' : ''));
-    button.addEventListener('click', () => selectCourse(selected.id, itemIndex, true));
-    item.append(button);
-    $('lesson-list').append(item);
-  });
-  $('queue-hint').textContent = !ids.length
-    ? '连接播放器后，从 YouTube 读取合集目录。首次从第一讲开始。'
-    : !selected.videos.length ? '讲次取自 YouTube 当前合集；具体标题在官方播放器中显示。' : '播放顺序来自这门课的 Markdown 清单。';
+  const videos = courseVideos(selected, store.state);
+  const known = courseQueue(selected, store.state).length > 0;
+  const signature = selected.id + ':' + videos.map(video => video.id + ':' + video.index).join(',');
+  if (signature !== queueSignature) {
+    queueSignature = signature;
+    lessonRows = [];
+    $('lesson-list').replaceChildren(...videos.map(video => lessonRow(selected, video, true)));
+  }
+  $('queue-count').textContent = known ? videos.length + ' 个视频' : '目录待载入';
+  $('queue-hint').textContent = !known
+    ? '连接播放器后读取完整目录；已有的视频记录会保留，不把已记录数当作总数。'
+    : !selected.videos.length ? '目录来自 YouTube，具体讲名可在官方播放器中查看。进度条表示各视频上次的播放位置。' : '目录来自 Markdown。进度条表示播放位置，不代表完整观看覆盖率。';
+  updateLessonRows();
 }
 
 function renderSelected() {
-  $('course-number').textContent = String(courses.indexOf(selected) + 1).padStart(2, '0');
-  $('course-topic').textContent = selected.topic;
+  $('course-author').textContent = selected.author;
   $('course-title').textContent = selected.title;
-  $('course-meta').textContent = selected.author + ' / ' + selected.language;
+  $('course-meta').textContent = selected.topic + ' · ' + selected.language;
   $('course-description').textContent = selected.description;
   $('markdown-link').href = './' + selected.markdown;
   const saved = currentRecord(store.state, selected.id);
@@ -127,13 +183,14 @@ function stopSession() {
   session = null;
 }
 
-function selectCourse(id, index = null, autoplay = false) {
+function selectCourse(id, videoId = null, autoplay = false) {
   const course = courses.find(item => item.id === id);
   if (!course) return;
   stopSession();
   selected = course;
-  previewIndex = index;
-  store.activate(id);
+  previewVideoId = videoId;
+  expandedAuthors.add(course.author);
+  queueSignature = '';
   $('youtube-mount').replaceChildren();
   $('youtube-mount').hidden = true;
   $('player-cover').hidden = false;
@@ -141,7 +198,7 @@ function selectCourse(id, index = null, autoplay = false) {
   message('player-message', '');
   renderSelected();
   setView('watch');
-  if (autoplay || currentRecord(store.state, id)) preparePlayer(autoplay);
+  preparePlayer(autoplay);
 }
 
 const playbackErrors = {
@@ -158,12 +215,12 @@ async function preparePlayer(wantsPlay) {
   if (session) { if (wantsPlay) session.play(); return; }
   const sequence = ++loadSequence;
   const active = new PlaybackSession({
-    course: selected, store, explicitIndex: previewIndex, wantsPlay,
+    course: selected, store, requestedVideoId: previewVideoId, wantsPlay,
     notify(event) {
       if (session !== active || active.disposed) return;
       if (event.type === 'warning' || event.type === 'error') message('player-message', event.message);
       if (event.type === 'state' || event.type === 'queue') {
-        previewIndex = null;
+        if (!active.restoring) previewVideoId = null;
         renderQueue();
         if (event.state === 1) message('player-message', '');
       }
@@ -221,27 +278,56 @@ async function preparePlayer(wantsPlay) {
   }
 }
 
+function renderResume() {
+  const latest = latestPlayback(courses, store.state);
+  $('resume-banner').hidden = view === 'watch' || resumeDismissed || !latest;
+  if (!latest) return;
+  const video = courseVideos(latest.course, store.state).find(item => item.id === latest.record.videoId);
+  $('resume-title').textContent = latest.course.title;
+  $('resume-detail').textContent = latest.course.author + ' · ' + (video?.title || '上次的视频') + ' · ' + (latest.record.completed ? '本讲已结束' : formatTime(latest.record.position));
+}
+
 function renderLibrary() {
-  const term = $('course-search').value.trim().toLocaleLowerCase();
-  $('course-list').replaceChildren();
-  let count = 0;
-  courses.forEach((course, index) => {
-    if (topic !== 'all' && course.topic !== topic) return;
-    if (term && !(course.title + ' ' + course.author + ' ' + course.topic + ' ' + course.description).toLocaleLowerCase().includes(term)) return;
-    count++;
-    const button = make('button', 'library-card');
-    button.dataset.topic = course.topic;
-    button.append(make('span', 'course-stripe'), make('span', 'eyebrow', String(index + 1).padStart(2, '0') + ' / ' + course.topic));
-    button.append(make('h2', '', course.title), make('p', 'meta', course.author + ' · ' + course.language));
-    const bottom = make('span', 'card-bottom');
-    const progress = currentRecord(store.state, course.id);
-    bottom.append(make('strong', '', progress ? '接着看 · 第 ' + (progress.index + 1) + ' 讲 / ' + formatTime(progress.position) : course.videos.length ? course.videos.length + ' 讲 · 尚未开始' : 'YouTube 合集 · 尚未开始'), make('span', 'arrow', '↗'));
-    button.append(bottom);
-    button.addEventListener('click', () => selectCourse(course.id));
-    $('course-list').append(button);
-  });
-  $('empty-search').hidden = count !== 0;
-  $('catalog-count').textContent = courses.length + ' CURATED COLLECTIONS';
+  const query = $('course-search').value;
+  const groups = groupCourses(courses, store.state, query, statusFilter);
+  $('author-list').replaceChildren();
+  for (const group of groups) {
+    const details = make('details', 'author-group');
+    details.open = !!query.trim() || expandedAuthors.has(group.author);
+    const summary = make('summary', 'author-summary');
+    const copy = make('span', 'author-copy');
+    const started = group.courses.filter(item => item.progress.started && !item.progress.finished).length;
+    copy.append(make('span', 'author-name', group.author), make('span', 'author-meta', group.courses.length + ' 个系列' + (started ? ' · ' + started + ' 个学习中' : '')));
+    summary.append(icon('folder'), copy, icon('chevron', 'chevron'));
+    const list = make('div', 'series-list');
+    for (const { course, progress } of group.courses) {
+      const button = make('button', 'series-row');
+      const info = make('span', 'series-copy');
+      info.append(make('span', 'series-title', course.title), make('span', 'series-meta', course.topic + ' · ' + course.language));
+      const saved = currentRecord(store.state, course.id);
+      if (saved) {
+        const video = courseVideos(course, store.state).find(item => item.id === saved.videoId);
+        const location = video?.index !== null && video?.index !== undefined ? '第 ' + (video.index + 1) + ' 讲 · ' : '';
+        info.append(make('span', 'series-status', progress.finished ? '系列已完成' : location + '上次到 ' + formatTime(saved.position)));
+      }
+      const count = make('span', 'series-progress');
+      count.append(make('span', '', progress.label));
+      if (progress.percent !== null) count.append(progressBar(progress.percent));
+      button.append(info, count, icon('chevron', 'chevron'));
+      button.addEventListener('click', () => selectCourse(course.id));
+      list.append(button);
+    }
+    details.append(summary, list);
+    details.addEventListener('toggle', () => {
+      if (!details.isConnected || $('course-search').value.trim()) return;
+      if (details.open) expandedAuthors.add(group.author);
+      else expandedAuthors.delete(group.author);
+    });
+    $('author-list').append(details);
+  }
+  $('empty-search').hidden = groups.length !== 0;
+  $('catalog-count').textContent = new Set(courses.map(course => course.author)).size + ' 位作者 / 学校 · ' + courses.length + ' 个系列';
+  renderResume();
 }
 
 function renderData() {
@@ -249,8 +335,39 @@ function renderData() {
   const records = Object.values(store.state.courses);
   const videos = records.reduce((count, course) => count + Object.keys(course.videos).length, 0);
   $('backup-summary').textContent = videos ? '已保存 ' + records.length + ' 门课程、' + videos + ' 个视频的位置。备份文件仅包含进度和播放设置。' : '还没有观看进度。开始播放后，会自动保存在此设备。';
+  const completed = records.reduce((count, course) => count + Object.values(course.videos).filter(record => record.completed || record.everCompleted).length, 0);
+  $('progress-overview').textContent = records.length + ' 门课程 · ' + completed + ' 个视频已完成';
+  const entries = courses.map(course => ({ course, record: currentRecord(store.state, course.id) })).filter(item => item.record).sort((a, b) => b.record.updatedAt - a.record.updatedAt);
+  $('empty-progress').hidden = entries.length !== 0;
+  $('progress-courses').replaceChildren();
+  for (const { course } of entries) {
+    const details = make('details', 'progress-course');
+    details.open = expandedProgress.has(course.id);
+    const summary = make('summary');
+    const heading = make('span', 'history-heading');
+    const progress = courseProgress(course, store.state);
+    heading.append(make('strong', '', course.title), make('span', 'muted', course.author + ' · ' + progress.label));
+    summary.append(heading, icon('chevron', 'chevron'));
+    const list = make('ul', 'history-list');
+    const currentVideos = courseVideos(course, store.state).filter(video => video.record);
+    const visibleIds = new Set(currentVideos.map(video => video.id));
+    // Retain records for videos removed from a newer playlist, without counting them toward completion.
+    const archived = Object.entries(own(store.state.courses, course.id).videos).filter(([id]) => !visibleIds.has(id));
+    list.append(...currentVideos.map(video => lessonRow(course, video)));
+    for (const [id, record] of archived) {
+      list.append(lessonRow(course, { id, index: null, title: '旧目录视频 ' + id, record, progress: videoProgress(record) }));
+    }
+    details.append(summary, list);
+    details.addEventListener('toggle', () => {
+      if (!details.isConnected) return;
+      if (details.open) expandedProgress.add(course.id);
+      else expandedProgress.delete(course.id);
+    });
+    $('progress-courses').append(details);
+  }
   if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('install-status').textContent = '当前已从主屏幕应用模式打开。';
   showStorage();
+  renderResume();
 }
 
 function setView(next) {
@@ -258,11 +375,14 @@ function setView(next) {
   view = next;
   for (const name of ['watch', 'catalog', 'data']) $(name + '-view').hidden = name !== next;
   document.querySelectorAll('[data-view]').forEach(button => {
-    if (button.dataset.view === next) button.setAttribute('aria-current', 'page');
+    if (button.dataset.view === (next === 'watch' ? 'catalog' : next)) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   });
   if (next === 'catalog') renderLibrary();
   if (next === 'data') renderData();
+  showStorage();
+  renderResume();
+  document.title = (next === 'watch' ? selected.title : next === 'data' ? '学习进度' : '课程书架') + ' · ML Infra';
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
@@ -284,14 +404,14 @@ $('play-toggle').addEventListener('click', () => {
 });
 $('retry-player').addEventListener('click', () => {
   stopSession();
-  previewIndex = null;
+  previewVideoId = null;
   preparePlayer(true);
 });
 $('backward').addEventListener('click', () => session?.seek(-15));
 $('forward').addEventListener('click', () => session?.seek(15));
 $('next-lesson').addEventListener('click', () => {
   const index = currentPosition()?.index ?? 0;
-  if (index + 1 < queue().length) selectCourse(selected.id, index + 1, true);
+  if (index + 1 < queue().length) selectCourse(selected.id, queue()[index + 1], true);
 });
 $('playback-rate').addEventListener('change', event => {
   const rate = Number(event.target.value);
@@ -304,6 +424,17 @@ $('rewind-setting').addEventListener('change', event => {
   showStorage();
 });
 $('course-search').addEventListener('input', renderLibrary);
+$('back-to-library').addEventListener('click', () => setView('catalog'));
+$('dismiss-resume').addEventListener('click', () => { resumeDismissed = true; renderResume(); });
+$('resume-open').addEventListener('click', () => {
+  const latest = latestPlayback(courses, store.state);
+  if (latest) selectCourse(latest.course.id, null, true);
+});
+document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click', () => {
+  statusFilter = button.dataset.filter;
+  document.querySelectorAll('[data-filter]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+  renderLibrary();
+}));
 document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => setView(button.dataset.view)));
 $('export-progress').addEventListener('click', () => {
   session?.save();
@@ -323,11 +454,8 @@ $('import-progress').addEventListener('change', async event => {
     stopSession();
     store.import(text);
     message('data-message', store.issue || '备份已合并。相同视频保留时间戳较新的进度。');
-    if (selected) {
-      const restored = courses.find(course => course.id === store.state.active?.courseId) || selected;
-      selectCourse(restored.id);
-      setView('data');
-    }
+    selected = null;
+    setView('data');
     renderData();
   } catch (error) {
     message('data-message', '导入未完成：' + error.message);
@@ -338,7 +466,8 @@ $('clear-progress').addEventListener('click', () => {
   stopSession();
   try {
     store.reset();
-    selectCourse(courses[0].id);
+    selected = null;
+    resumeDismissed = false;
     setView('data');
     message('data-message', '本应用的本地进度已清除。');
   } catch (error) { message('data-message', error.message); }
@@ -358,14 +487,23 @@ window.addEventListener('storage', event => {
   store.refresh();
   if (view === 'catalog') renderLibrary();
   if (view === 'data') renderData();
+  renderResume();
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) session?.pause();
-  else { store.refresh(); renderNow(); }
+  else {
+    store.refresh();
+    if (view === 'watch') renderNow();
+    else if (view === 'catalog') renderLibrary();
+    else renderData();
+  }
 });
 window.addEventListener('pagehide', () => session?.pause());
 setInterval(() => {
-  if (!document.hidden) { session?.save(); renderNow(); }
+  if (!document.hidden && view === 'watch') {
+    if (session?.state === 1) session.save();
+    renderNow();
+  }
 }, 2000);
 
 async function boot() {
@@ -375,18 +513,7 @@ async function boot() {
     const catalog = await response.json();
     if (catalog.version !== 1 || !catalog.courses?.length) throw new Error('课程清单格式不正确');
     courses = catalog.courses;
-    for (const label of ['all', ...new Set(courses.map(course => course.topic))]) {
-      const button = make('button', '', label === 'all' ? '全部' : label);
-      button.setAttribute('aria-pressed', String(label === topic));
-      button.addEventListener('click', () => {
-        topic = label;
-        for (const sibling of $('topic-filters').children) sibling.setAttribute('aria-pressed', String(sibling === button));
-        renderLibrary();
-      });
-      $('topic-filters').append(button);
-    }
-    const initial = courses.find(course => course.id === store.state.active?.courseId) || courses[0];
-    selectCourse(initial.id);
+    setView('catalog');
     networkStatus();
     // Local previews should not retain stale development assets.
     if ('serviceWorker' in navigator && !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {

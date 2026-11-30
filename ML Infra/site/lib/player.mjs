@@ -3,11 +3,12 @@ import { resumePlan, own, VIDEO_ID } from './model.mjs';
 // Player events can precede onReady (notably while the iframe is being replaced).
 // A session owns one course and ignores all events after disposal.
 export class PlaybackSession {
-  constructor({ course, store, notify = () => {}, explicitIndex = null, wantsPlay = false }) {
+  constructor({ course, store, notify = () => {}, explicitIndex = null, requestedVideoId = null, wantsPlay = false }) {
     this.course = course;
     this.store = store;
     this.notify = notify;
     this.explicitIndex = explicitIndex;
+    this.requestedVideoId = requestedVideoId;
     this.wantsPlay = wantsPlay;
     this.queue = course.videos.map(video => video.id);
     this.ready = false;
@@ -17,6 +18,8 @@ export class PlaybackSession {
     this.finishedId = null;
     this.state = -1;
     this.plan = null;
+    this.unavailableRequested = false;
+    this.lastSavedSnapshot = null;
   }
 
   cue(index, position) {
@@ -30,7 +33,7 @@ export class PlaybackSession {
     this.player = player;
     this.ready = true;
     // For a remote playlist, inspect its current IDs before restoring a saved index.
-    const plan = resumePlan(this.course, this.store.state, this.queue, this.explicitIndex);
+    const plan = resumePlan(this.course, this.store.state, this.queue, this.explicitIndex, this.requestedVideoId);
     this.plan = this.queue.length ? plan : null;
     this.cue(this.plan?.index || 0, this.plan?.position || 0);
     this.notify({ type: 'ready' });
@@ -38,7 +41,10 @@ export class PlaybackSession {
 
   refreshQueue() {
     const values = this.player?.getPlaylist?.();
-    if (Array.isArray(values) && values.length && values.every(id => VIDEO_ID.test(id))) this.queue = [...values];
+    if (Array.isArray(values) && values.length && values.every(id => typeof id === 'string' && VIDEO_ID.test(id))) {
+      this.queue = [...values];
+      this.store.rememberQueue(this.course, values);
+    }
   }
 
   snapshot() {
@@ -62,7 +68,12 @@ export class PlaybackSession {
     if (!snapshot || snapshot.videoId !== this.lastPlayedId || ![0, 1, 2, 3].includes(this.state)) return;
     const old = own(this.store.state.courses, this.course.id);
     const record = old && own(old.videos, snapshot.videoId);
-    this.store.save(this.course.id, { ...snapshot, completed: completed || this.finishedId === snapshot.videoId || (this.state === 0 && !!record?.completed) });
+    const value = { ...snapshot, completed: completed || this.finishedId === snapshot.videoId || (this.state === 0 && !!record?.completed) };
+    const signature = JSON.stringify(value);
+    // Closing an unchanged paused player must not make an old position newer than a backup.
+    if (signature === this.lastSavedSnapshot) return;
+    this.store.save(this.course.id, value);
+    this.lastSavedSnapshot = signature;
     this.notify({ type: 'saved', snapshot });
   }
 
@@ -76,7 +87,14 @@ export class PlaybackSession {
         this.notify({ type: 'error', message: '合集没有返回可播放的视频，请使用原站链接或重试。' });
         return;
       }
-      const desired = this.plan || resumePlan(this.course, this.store.state, this.queue, this.explicitIndex);
+      const desired = this.plan || resumePlan(this.course, this.store.state, this.queue, this.explicitIndex, this.requestedVideoId);
+      if (desired.missing && this.requestedVideoId) {
+        this.unavailableRequested = true;
+        this.wantsPlay = false;
+        this.player.pauseVideo();
+        this.notify({ type: 'error', message: '这个视频已不在当前合集，未自动切换到其他视频。请使用下方原站链接，历史进度仍然保留。' });
+        return;
+      }
       if (desired.missing) this.notify({ type: 'warning', message: '上次的视频已不在当前合集，将从第一讲开始；旧进度仍保留。' });
       this.restoring = false;
       // Re-cue by stable video identity after a playlist reorder, without marking it watched.
@@ -122,6 +140,7 @@ export class PlaybackSession {
   }
 
   play() {
+    if (this.unavailableRequested) return;
     if (!this.ready || this.restoring) { this.wantsPlay = true; return; }
     this.player.playVideo();
   }

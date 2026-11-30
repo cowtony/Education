@@ -25,7 +25,7 @@ export function makeIcon(size) {
       const book = nx > .23 && nx < .31 && ny > .24 && ny < .77 ||
         ny > .7 && ny < .77 && nx > .23 && nx < .7;
       const play = nx > .43 && nx < .76 && Math.abs(ny - .44) < (.76 - nx) * .65;
-      rows.set(book || play ? [215, 236, 149] : [25, 61, 51], offset);
+      rows.set(book || play ? [250, 250, 250] : [41, 41, 45], offset);
     }
   }
   const header = Buffer.alloc(13);

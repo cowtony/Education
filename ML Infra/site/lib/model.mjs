@@ -10,7 +10,7 @@ const validCourseId = value => typeof value === 'string' && COURSE_ID.test(value
 const validVideoId = value => typeof value === 'string' && VIDEO_ID.test(value);
 
 export function emptyState() {
-  return { version: 1, active: null, settings: { rate: 1, rewind: 10 }, settingsAt: 0, courses: map() };
+  return { version: 1, active: null, settings: { rate: 1, rewind: 10 }, settingsAt: 0, courses: map(), queues: map() };
 }
 
 export function normalizeState(input) {
@@ -21,6 +21,17 @@ export function normalizeState(input) {
   assert(finite(input.settingsAt), '无效的设置时间');
   state.settings = { rate: input.settings.rate, rewind: input.settings.rewind };
   state.settingsAt = input.settingsAt;
+  if (input.queues !== undefined) {
+    assert(object(input.queues) && Object.keys(input.queues).length <= 500, '无效的课程目录缓存');
+    let entries = 0;
+    for (const [id, queue] of Object.entries(input.queues)) {
+      assert(validCourseId(id) && object(queue) && typeof queue.source === 'string' && /^[A-Za-z0-9_-]{10,100}$/.test(queue.source), '无效的合集来源');
+      assert(Array.isArray(queue.ids) && queue.ids.length > 0 && queue.ids.every(validVideoId) && finite(queue.updatedAt), '无效的视频目录');
+      entries += queue.ids.length;
+      assert(entries <= 10000, '课程目录过大');
+      state.queues[id] = { source: queue.source, ids: [...queue.ids], updatedAt: queue.updatedAt };
+    }
+  }
   if (input.active !== null) {
     assert(object(input.active) && validCourseId(input.active.courseId) && finite(input.active.updatedAt), '无效的当前课程');
     state.active = { courseId: input.active.courseId, updatedAt: input.active.updatedAt };
@@ -32,13 +43,17 @@ export function normalizeState(input) {
     for (const [videoId, record] of Object.entries(course.videos)) {
       assert(++count <= 10000 && VIDEO_ID.test(videoId) && object(record), '无效的视频进度');
       assert(finite(record.position) && finite(record.duration) && finite(record.rate, .25, 4) && finite(record.updatedAt) && typeof record.completed === 'boolean', '无效的播放位置');
+      assert(record.everCompleted === undefined || typeof record.everCompleted === 'boolean', '无效的完成状态');
+      assert(record.index === undefined || record.index === null || Number.isInteger(record.index) && finite(record.index, 0, 9999), '无效的视频序号');
       videos[videoId] = {
         position: record.duration > 0 ? Math.min(record.position, record.duration) : record.position,
         duration: record.duration, rate: record.rate, updatedAt: record.updatedAt, completed: record.completed,
+        everCompleted: record.completed || !!record.everCompleted, index: record.index ?? null,
       };
     }
     assert(object(course.current) && validVideoId(course.current.videoId) && own(videos, course.current.videoId), '无效的当前视频');
     assert(Number.isInteger(course.current.index) && finite(course.current.index, 0, 9999) && finite(course.current.updatedAt), '无效的合集位置');
+    if (videos[course.current.videoId].index === null) videos[course.current.videoId].index = course.current.index;
     state.courses[id] = {
       current: { videoId: course.current.videoId, index: course.current.index, updatedAt: course.current.updatedAt },
       videos,
@@ -55,12 +70,16 @@ export function mergeStates(left, right) {
     merged.settings = incoming.settings;
     merged.settingsAt = incoming.settingsAt;
   }
+  for (const [id, queue] of Object.entries(incoming.queues)) {
+    if (!own(merged.queues, id) || queue.updatedAt >= merged.queues[id].updatedAt) merged.queues[id] = queue;
+  }
   for (const [id, course] of Object.entries(incoming.courses)) {
     const existing = own(merged.courses, id);
     if (!existing) { merged.courses[id] = course; continue; }
     for (const [videoId, record] of Object.entries(course.videos)) {
       const previous = own(existing.videos, videoId);
-      if (!previous || record.updatedAt >= previous.updatedAt) existing.videos[videoId] = record;
+      const latest = !previous || record.updatedAt >= previous.updatedAt ? record : previous;
+      existing.videos[videoId] = { ...latest, everCompleted: !!(previous?.everCompleted || record.everCompleted) };
     }
     if (course.current.updatedAt >= existing.current.updatedAt) existing.current = course.current;
   }
@@ -73,31 +92,33 @@ export function recordProgress(state, courseId, snapshot, now = Date.now()) {
   assert(Number.isInteger(snapshot.index) && finite(snapshot.index, 0, 9999), 'Invalid playlist index');
   const next = normalizeState(state);
   const course = own(next.courses, courseId) || { current: null, videos: map() };
+  const previous = own(course.videos, snapshot.videoId);
   course.current = { videoId: snapshot.videoId, index: snapshot.index, updatedAt: now };
   course.videos[snapshot.videoId] = {
     position: snapshot.duration > 0 ? Math.min(snapshot.position, snapshot.duration) : snapshot.position,
     duration: snapshot.duration, rate: snapshot.rate, updatedAt: now, completed: !!snapshot.completed,
+    everCompleted: !!(snapshot.completed || previous?.everCompleted), index: snapshot.index,
   };
   next.courses[courseId] = course;
   next.active = { courseId, updatedAt: now };
   return next;
 }
 
-export function resumePlan(course, state, queue, explicitIndex = null) {
+export function resumePlan(course, state, queue, explicitIndex = null, requestedVideoId = null) {
   const saved = own(state.courses, course.id);
   let index = explicitIndex ?? 0;
   let missing = false;
-  if (explicitIndex === null && saved) {
-    const found = queue.indexOf(saved.current.videoId);
+  if (requestedVideoId || explicitIndex === null && saved) {
+    const found = queue.indexOf(requestedVideoId || saved.current.videoId);
     if (found >= 0) index = found;
-    else if (!queue.length) index = saved.current.index;
+    else if (!queue.length) index = saved?.current.index || 0;
     else missing = true;
   }
   index = Math.max(0, Math.min(index, Math.max(0, queue.length - 1)));
   const videoId = queue[index];
   const record = saved && videoId ? own(saved.videos, videoId) : null;
   let position = record && !record.completed ? Math.max(0, record.position - state.settings.rewind) : 0;
-  if (explicitIndex === null && record?.completed && index + 1 < queue.length) {
+  if (!requestedVideoId && explicitIndex === null && record?.completed && index + 1 < queue.length) {
     index += 1;
     position = 0;
   }

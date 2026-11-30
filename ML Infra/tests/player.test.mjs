@@ -6,7 +6,7 @@ import { ProgressStore } from '../site/lib/storage.mjs';
 const a = 'aircAruvnKk', b = 'IHZwWFHWa-w';
 const course = { id: 'test-course', videos: [{ id: a }, { id: b }], playlistId: null };
 
-function setup({ remote = false, saved = true, wantsPlay = false } = {}) {
+function setup({ remote = false, saved = true, wantsPlay = false, requestedVideoId = null } = {}) {
   const storage = { value: null, getItem() { return this.value; }, setItem(_, value) { this.value = value; } };
   const store = new ProgressStore(storage);
   if (saved) store.save(course.id, { videoId: a, index: 0, position: 100, duration: 200, rate: 1 }, 100);
@@ -33,7 +33,7 @@ function setup({ remote = false, saved = true, wantsPlay = false } = {}) {
     seekTo(position) { this.position = position; },
     destroy() { this.destroyed = true; },
   };
-  const session = new PlaybackSession({ course: remote ? { ...course, videos: [], playlistId: 'PLAYLIST012345' } : course, store, wantsPlay, notify: event => events.push(event) });
+  const session = new PlaybackSession({ course: remote ? { ...course, videos: [], playlistId: 'PLAYLIST012345' } : course, store, wantsPlay, requestedVideoId, notify: event => events.push(event) });
   return { session, player, store, events };
 }
 
@@ -166,4 +166,39 @@ test('Background pause after ending does not unmark a completed lecture', () => 
   player.position = 0;
   session.onState(1);
   assert.equal(store.state.courses[course.id].videos[a].completed, false);
+  assert.equal(store.state.courses[course.id].videos[a].everCompleted, true);
+});
+
+test('Selecting a history video resolves by ID and caches the remote directory without marking it watched', () => {
+  const { session, player, store } = setup({ remote: true, requestedVideoId: b });
+  session.attach(player);
+  session.onState(5);
+  assert.equal(player.cues.at(-1).index, 0);
+  assert.deepEqual(store.state.queues[course.id].ids, [b, a]);
+  assert.equal(store.state.courses[course.id].videos[b], undefined);
+});
+
+test('An explicitly requested removed video never autoplays a different video', () => {
+  const { session, player, events } = setup({ remote: true, requestedVideoId: a, wantsPlay: true });
+  player.ids = [b];
+  session.attach(player);
+  session.onState(5);
+  session.play();
+  assert.equal(player.plays, 0);
+  assert.ok(events.some(event => event.type === 'error'));
+});
+
+test('Closing an unchanged paused session does not rewrite its progress timestamp', () => {
+  const { session, player, store } = setup();
+  const save = store.save.bind(store);
+  let writes = 0;
+  store.save = (...args) => { writes++; save(...args); };
+  session.attach(player);
+  session.onState(5);
+  session.onState(1);
+  assert.equal(writes, 1);
+  session.pause();
+  session.onState(2);
+  session.dispose();
+  assert.equal(writes, 1);
 });

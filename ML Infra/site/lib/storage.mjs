@@ -59,6 +59,18 @@ export class ProgressStore {
     this.persist();
   }
 
+  rememberQueue(course, ids, now = Date.now()) {
+    if (course.videos.length || !course.playlistId || !ids.length) return;
+    const previous = Object.hasOwn(this.state.queues, course.id) ? this.state.queues[course.id] : null;
+    if (previous?.source === course.playlistId && JSON.stringify(previous.ids) === JSON.stringify(ids)) return;
+    const candidate = {
+      ...this.state,
+      queues: { ...this.state.queues, [course.id]: { source: course.playlistId, ids: [...ids], updatedAt: now } },
+    };
+    this.state = normalizeState(candidate);
+    this.persist();
+  }
+
   settings(patch, now = Date.now()) {
     const candidate = { ...this.state, settings: { ...this.state.settings, ...patch }, settingsAt: now };
     this.state = normalizeState(candidate);
