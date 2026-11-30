@@ -1,6 +1,12 @@
 name: ML Infra Pages
 
 on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'ML Infra/**'
+      - '.github/workflows/ml-infra-pages.yml'
   workflow_dispatch:
 
 permissions:

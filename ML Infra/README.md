@@ -131,17 +131,24 @@ Resources 必须是公开 HTTPS 链接。Notes 不渲染为 HTML，但仍包含�
 
 ## GitHub Pages
 
-仓库提供手动触发的工作流 .github/workflows/ml-infra-pages.yml。
+仓库提供工作流 .github/workflows/ml-infra-pages.yml：
+
+- 推送到 master 且修改了 ML Infra/ 下的文件或此工作流时，自动测试、构建并发布。
+- 只修改 Education 中的其他课程资料，不触发这份发布工作流。
+- 保留手动入口，可在 Actions 中运行 “ML Infra Pages”。
+- 测试或构建失败时，不执行部署。
+
 它只上传本目录的 dist，不上传 Education 中的其他课程、历史作业或文件。
-提交代码不会自动触发发布；本次实现不修改仓库可见性或启用 Pages。
+本机 commit 或同步到 MacMini 不会发布；由用户执行 git push 后才会触发自动发布。
+工作流不修改仓库可见性，也不会自动开启 Pages。
 
 正式发布前确认：
 
 1. 当前仓库的公开范围和 Git 历史是否适合分享。
 2. 仓库是否已经有 Pages 网站。每个仓库只有一个 Pages 站点，
    此工作流会把本应用部署到该站点根目录，不能无意覆盖旧站点。
-3. 在仓库 Settings → Pages 中选择 GitHub Actions，再手动运行
-   “ML Infra Pages”。部署后使用工作流返回的地址。
+3. 在仓库 Settings → Pages 中选择 GitHub Actions，再向 master 推送相关改动，
+   或手动运行 “ML Infra Pages”。部署后使用工作流返回的地址。
 
 所有资源路径均为相对路径，兼容项目站点 /Education/ 前缀。
 Service Worker 只处理构建清单中的本应用文件，也只清理自身 scope 下的旧缓存。
