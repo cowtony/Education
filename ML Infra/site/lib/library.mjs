@@ -46,7 +46,7 @@ export function courseProgress(course, state) {
     started: relevant.length, completed, total,
     finished: total !== null && completed === total,
     percent: total !== null ? Math.floor(completed / total * 100) : null,
-    label: total !== null ? completed + ' / ' + total + ' 视频完成' : relevant.length ? '已记录 ' + relevant.length + ' 个视频 · 总数待载入' : '尚未开始 · 在线合集',
+    label: total !== null ? completed + ' / ' + total + ' 已看' : relevant.length ? relevant.length + ' 个观看记录' : 'YouTube 合集',
   };
 }
 

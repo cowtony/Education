@@ -18,11 +18,11 @@ export class ProgressStore {
         catch {
           this.recoveryRaw = raw;
           this.blocked = true;
-          this.issue = '原进度文件无法读取，已保留原文；当前仅临时保存。请先下载原始存档。';
+          this.issue = '存档损坏，当前进度未保存。请下载原始存档。';
         }
       }
     } catch {
-      this.issue = '浏览器禁止本地存储，当前进度只在本次打开期间有效。请导出备份。';
+      this.issue = '进度无法保存，请导出备份。';
     }
   }
 
@@ -37,7 +37,7 @@ export class ProgressStore {
         catch {
           this.recoveryRaw = raw;
           this.blocked = true;
-          this.issue = '检测到损坏的存档，已停止覆盖。当前进度仅临时保存，请导出备份。';
+          this.issue = '存档损坏，当前进度未保存。请导出备份。';
           return;
         }
         this.state = mergeStates(disk, this.state);
@@ -45,7 +45,7 @@ export class ProgressStore {
       this.storage.setItem(STORAGE_KEY, JSON.stringify(this.state));
       this.issue = '';
     } catch {
-      this.issue = '未能写入手机存储，当前进度仅临时保存。请导出备份。';
+      this.issue = '进度无法保存，请导出备份。';
     }
   }
 

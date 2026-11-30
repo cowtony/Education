@@ -2,6 +2,7 @@ import { ProgressStore, STORAGE_KEY } from './lib/storage.mjs';
 import { currentRecord, formatTime, youtubeLink, own } from './lib/model.mjs';
 import { loadYouTube } from './lib/youtube.mjs';
 import { PlaybackSession } from './lib/player.mjs';
+import { PlayerPresentation } from './lib/presentation.mjs';
 import { courseQueue, courseVideos, courseProgress, groupCourses, latestPlayback, videoProgress } from './lib/library.mjs';
 
 const $ = id => document.getElementById(id);
@@ -44,6 +45,27 @@ let queueSignature = '';
 let lessonRows = [];
 const expandedAuthors = new Set();
 const expandedProgress = new Set();
+let wasExpanded = false;
+let pageOverflow = '';
+const presentation = new PlayerPresentation({
+  host: $('player-stage'), document, orientation: window.screen?.orientation,
+  onChange({ open, pending }) {
+    if (open && !wasExpanded) {
+      pageOverflow = document.documentElement.style.overflow;
+      document.documentElement.style.overflow = 'hidden';
+    } else if (!open && wasExpanded) document.documentElement.style.overflow = pageOverflow;
+    document.body.classList.toggle('player-expanded', open);
+    $('player-stage').classList.toggle('is-expanded', open);
+    document.querySelectorAll('[data-player-background]').forEach(element => { element.inert = open; });
+    $('expand-player').setAttribute('aria-pressed', String(open));
+    $('expand-player').setAttribute('aria-busy', String(pending));
+    $('expand-player').setAttribute('aria-label', open ? '收起播放器' : '展开播放器');
+    $('expand-player').title = open ? '收起播放器' : '展开播放器';
+    $('expand-symbol').setAttribute('href', open ? '#icon-collapse' : '#icon-expand');
+    if (!open && wasExpanded && view === 'watch') $('expand-player').focus();
+    wasExpanded = open;
+  },
+});
 
 function message(id, text) {
   $(id).textContent = text;
@@ -52,7 +74,6 @@ function message(id, text) {
 
 function showStorage() {
   message('storage-notice', store.issue);
-  $('storage-label').textContent = store.issue ? '仅临时保存 · 请备份' : '进度留在本机';
   $('export-recovery').hidden = !store.recoveryRaw;
 }
 
@@ -76,26 +97,29 @@ function renderNow() {
   if (!selected) return;
   const position = currentPosition();
   const saved = currentRecord(store.state, selected.id);
-  const courseProgress = own(store.state.courses, selected.id);
-  const savedHere = courseProgress && position?.videoId ? own(courseProgress.videos, position.videoId) : null;
   const index = position?.index ?? 0;
   const title = selected.videos.find(video => video.id === position?.videoId)?.title || (!position?.videoId ? selected.videos[index]?.title : null);
-  $('lesson-title').textContent = title || '第 ' + (index + 1) + ' 讲 · YouTube 合集';
+  $('lesson-title').textContent = title || '第 ' + (index + 1) + ' 讲';
   $('playback-time').textContent = formatTime(position?.position || 0) + (position?.duration ? ' / ' + formatTime(position.duration) : '');
   $('progress-fill').style.width = (position?.duration ? Math.min(100, 100 * position.position / position.duration) : 0) + '%';
-  $('save-label').textContent = store.issue ? '未写入本地，请导出备份' : savedHere ? '已存本机 · ' + formatTime(savedHere.position) : '播放后每 2 秒自动保存';
   $('youtube-link').href = youtubeLink(selected, position || saved);
   const usable = session?.ready && !session.restoring && !session.disposed;
   $('backward').disabled = !usable;
   $('forward').disabled = !usable;
   $('next-lesson').disabled = index + 1 >= queue().length;
-  $('play-toggle').disabled = false;
-  $('play-toggle').textContent = session?.state === 1 ? '暂停' : session && !usable ? '正在连接…' : saved ? '继续播放' : '播放';
-  const labels = { '-1': '等待播放', 0: '本讲结束', 1: '播放中', 2: '已暂停', 3: '缓冲中', 5: '已就绪' };
-  $('transport-state').textContent = labels[session?.state ?? -1] || '等待播放';
-  const rate = String(store.state.settings.rate);
+  $('play-toggle').disabled = !!session && (!usable || session.unavailableRequested);
+  const playLabel = session?.state === 1 ? '暂停' : '播放';
+  $('play-toggle').setAttribute('aria-label', playLabel);
+  $('play-toggle').title = playLabel;
+  $('play-symbol').setAttribute('href', session?.state === 1 ? '#icon-pause' : '#icon-play');
+  const rates = session?.rates() || [];
+  if (rates.length && [...$('playback-rate').options].map(option => Number(option.value)).join(',') !== rates.join(',')) {
+    $('playback-rate').replaceChildren(...rates.map(rate => new Option(rate + '×', String(rate))));
+  }
+  const rate = String(position?.rate ?? store.state.settings.rate);
   if (![...$('playback-rate').options].some(option => option.value === rate)) $('playback-rate').append(new Option(rate + '×', rate));
   $('playback-rate').value = rate;
+  $('playback-rate').disabled = !usable || rates.length < 2;
   updateLessonRows();
   showStorage();
 }
@@ -107,7 +131,9 @@ function lessonRow(course, video, track = false) {
   const copy = make('span', 'lesson-copy');
   const info = make('span', 'lesson-progress');
   const status = make('span', '', video.progress.status);
-  const time = make('span', '', video.progress.time ? '位置 ' + video.progress.time : '');
+  const time = make('span', '', video.progress.time);
+  status.hidden = !video.record;
+  info.hidden = !video.record;
   info.append(status, time);
   const bar = progressBar(video.progress.percent);
   bar.hidden = !video.record || video.progress.percent === null;
@@ -116,7 +142,7 @@ function lessonRow(course, video, track = false) {
   button.append(make('span', 'lesson-number', number), copy, marker);
   button.addEventListener('click', () => selectCourse(course.id, video.id, true));
   item.append(button);
-  if (track) lessonRows.push({ id: video.id, button, status, time, bar, marker: marker.firstElementChild });
+  if (track) lessonRows.push({ id: video.id, button, status, time, info, bar, marker: marker.firstElementChild });
   return item;
 }
 
@@ -129,7 +155,9 @@ function updateLessonRows() {
     const progress = videoProgress(record);
     row.button.setAttribute('aria-current', String(row.id === activeId));
     row.status.textContent = progress.status;
-    row.time.textContent = progress.time ? '位置 ' + progress.time : '';
+    row.status.hidden = !record;
+    row.info.hidden = !record;
+    row.time.textContent = progress.time;
     row.bar.hidden = !record || progress.percent === null;
     row.bar.firstElementChild.style.width = (progress.percent || 0) + '%';
     row.marker.setAttribute('href', '#icon-' + (progress.completed ? 'check' : 'play'));
@@ -148,10 +176,7 @@ function renderQueue() {
     lessonRows = [];
     $('lesson-list').replaceChildren(...videos.map(video => lessonRow(selected, video, true)));
   }
-  $('queue-count').textContent = known ? videos.length + ' 个视频' : '目录待载入';
-  $('queue-hint').textContent = !known
-    ? '连接播放器后读取完整目录；已有的视频记录会保留，不把已记录数当作总数。'
-    : !selected.videos.length ? '目录来自 YouTube，具体讲名可在官方播放器中查看。进度条表示各视频上次的播放位置。' : '目录来自 Markdown。进度条表示播放位置，不代表完整观看覆盖率。';
+  $('queue-count').textContent = known ? videos.length + ' 集' : '';
   updateLessonRows();
 }
 
@@ -162,11 +187,11 @@ function renderSelected() {
   $('course-description').textContent = selected.description;
   $('markdown-link').href = './' + selected.markdown;
   const saved = currentRecord(store.state, selected.id);
-  $('start-label').textContent = saved ? '从 ' + formatTime(saved.position) + ' 接着看' : '开始这一门课';
+  $('start-label').textContent = saved ? '继续' : '播放';
   $('start-player').disabled = false;
   $('resource-links').replaceChildren();
   for (const resource of selected.resources) {
-    const anchor = make('a', '', resource.title + ' ↗');
+    const anchor = make('a', '', resource.title);
     anchor.href = resource.url;
     anchor.target = '_blank';
     anchor.rel = 'noopener noreferrer';
@@ -195,6 +220,8 @@ function selectCourse(id, videoId = null, autoplay = false) {
   $('youtube-mount').hidden = true;
   $('player-cover').hidden = false;
   $('retry-player').hidden = true;
+  $('youtube-link').hidden = true;
+  $('course-resources').open = false;
   message('player-message', '');
   renderSelected();
   setView('watch');
@@ -202,12 +229,12 @@ function selectCourse(id, videoId = null, autoplay = false) {
 }
 
 const playbackErrors = {
-  2: '视频参数无效，请检查课程 Markdown 链接。',
-  5: '浏览器暂时无法播放这个视频，请重试或在 YouTube 打开。',
-  100: '视频可能已删除或设为私有，旧进度仍然保留。',
-  101: '作者不允许嵌入播放，请在 YouTube 打开。原站观看的新进度不会回传。',
-  150: '作者不允许嵌入播放，请在 YouTube 打开。原站观看的新进度不会回传。',
-  153: 'YouTube 未收到有效的网站身份，请使用正常 HTTP(S) 网站，而不是直接打开 HTML 文件。',
+  2: '视频链接无效',
+  5: '播放失败，请重试。',
+  100: '视频已删除或不可访问。',
+  101: '此视频只能在 YouTube 播放。',
+  150: '此视频只能在 YouTube 播放。',
+  153: 'YouTube 拒绝连接，请在原站打开。',
 };
 
 async function preparePlayer(wantsPlay) {
@@ -218,11 +245,17 @@ async function preparePlayer(wantsPlay) {
     course: selected, store, requestedVideoId: previewVideoId, wantsPlay,
     notify(event) {
       if (session !== active || active.disposed) return;
-      if (event.type === 'warning' || event.type === 'error') message('player-message', event.message);
+      if (event.type === 'warning' || event.type === 'error') {
+        message('player-message', event.message);
+        $('youtube-link').hidden = false;
+      }
       if (event.type === 'state' || event.type === 'queue') {
         if (!active.restoring) previewVideoId = null;
         renderQueue();
-        if (event.state === 1) message('player-message', '');
+        if (event.state === 1) {
+          message('player-message', '');
+          $('youtube-link').hidden = true;
+        }
       }
       renderNow();
     },
@@ -231,7 +264,7 @@ async function preparePlayer(wantsPlay) {
   $('player-cover').hidden = true;
   $('youtube-mount').hidden = false;
   $('retry-player').hidden = true;
-  message('player-message', '正在连接 YouTube。若手机拦截自动播放，请再点视频中的播放按钮。');
+  message('player-message', '');
   const mount = make('div');
   mount.id = 'youtube-frame-' + sequence;
   $('youtube-mount').replaceChildren(mount);
@@ -241,12 +274,13 @@ async function preparePlayer(wantsPlay) {
     if (sequence !== loadSequence || active.disposed) return;
     readyTimer = setTimeout(() => {
       if (session !== active || active.ready) return;
-      message('player-message', '播放器连接较慢。可重试，或使用下方 YouTube 原站链接。');
+      message('player-message', '连接超时，请重试。');
       $('retry-player').hidden = false;
+      $('youtube-link').hidden = false;
     }, 18000);
     const player = new YT.Player(mount.id, {
       width: '100%', height: '100%',
-      playerVars: { playsinline: 1, controls: 1, autoplay: 0, origin: location.origin },
+      playerVars: { playsinline: 1, controls: 1, fs: 1, autoplay: 0, origin: location.origin },
       events: {
         onReady(event) {
           if (session !== active || active.disposed) { event.target.destroy(); return; }
@@ -259,14 +293,14 @@ async function preparePlayer(wantsPlay) {
         onAutoplayBlocked() {
           if (session !== active || active.disposed) return;
           active.wantsPlay = false;
-          message('player-message', '已定位到播放位置。手机阻止了自动播放，请点视频中的播放按钮。');
           renderNow();
         },
         onError(event) {
           if (session !== active || active.disposed) return;
           active.wantsPlay = false;
-          message('player-message', playbackErrors[event.data] || 'YouTube 播放失败，请重试或在原站打开。');
+          message('player-message', playbackErrors[event.data] || '播放失败，请重试。');
           $('retry-player').hidden = false;
+          $('youtube-link').hidden = false;
         },
       },
     });
@@ -275,6 +309,7 @@ async function preparePlayer(wantsPlay) {
     if (sequence !== loadSequence || active.disposed) return;
     message('player-message', error.message);
     $('retry-player').hidden = false;
+    $('youtube-link').hidden = false;
   }
 }
 
@@ -308,7 +343,7 @@ function renderLibrary() {
       if (saved) {
         const video = courseVideos(course, store.state).find(item => item.id === saved.videoId);
         const location = video?.index !== null && video?.index !== undefined ? '第 ' + (video.index + 1) + ' 讲 · ' : '';
-        info.append(make('span', 'series-status', progress.finished ? '系列已完成' : location + '上次到 ' + formatTime(saved.position)));
+        info.append(make('span', 'series-status', progress.finished ? '已完成' : location + formatTime(saved.position)));
       }
       const count = make('span', 'series-progress');
       count.append(make('span', '', progress.label));
@@ -334,7 +369,7 @@ function renderData() {
   $('rewind-setting').value = String(store.state.settings.rewind);
   const records = Object.values(store.state.courses);
   const videos = records.reduce((count, course) => count + Object.keys(course.videos).length, 0);
-  $('backup-summary').textContent = videos ? '已保存 ' + records.length + ' 门课程、' + videos + ' 个视频的位置。备份文件仅包含进度和播放设置。' : '还没有观看进度。开始播放后，会自动保存在此设备。';
+  $('backup-summary').textContent = videos ? records.length + ' 门课程 · ' + videos + ' 个视频' : '暂无记录';
   const completed = records.reduce((count, course) => count + Object.values(course.videos).filter(record => record.completed || record.everCompleted).length, 0);
   $('progress-overview').textContent = records.length + ' 门课程 · ' + completed + ' 个视频已完成';
   const entries = courses.map(course => ({ course, record: currentRecord(store.state, course.id) })).filter(item => item.record).sort((a, b) => b.record.updatedAt - a.record.updatedAt);
@@ -365,13 +400,15 @@ function renderData() {
     });
     $('progress-courses').append(details);
   }
-  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('install-status').textContent = '当前已从主屏幕应用模式打开。';
   showStorage();
   renderResume();
 }
 
 function setView(next) {
-  if (view === 'watch' && next !== 'watch') session?.pause();
+  if (view === 'watch' && next !== 'watch') {
+    session?.pause();
+    void presentation.exit();
+  }
   view = next;
   for (const name of ['watch', 'catalog', 'data']) $(name + '-view').hidden = name !== next;
   document.querySelectorAll('[data-view]').forEach(button => {
@@ -418,7 +455,9 @@ $('playback-rate').addEventListener('change', event => {
   if (session) session.rate(rate);
   else store.settings({ rate });
   showStorage();
+  renderNow();
 });
+$('expand-player').addEventListener('click', () => presentation.toggle());
 $('rewind-setting').addEventListener('change', event => {
   store.settings({ rewind: Number(event.target.value) });
   showStorage();
@@ -453,7 +492,7 @@ $('import-progress').addEventListener('change', async event => {
     if (store.blocked && !confirm('原存档损坏。导入会替换它；请先下载原始存档。继续导入吗？')) return;
     stopSession();
     store.import(text);
-    message('data-message', store.issue || '备份已合并。相同视频保留时间戳较新的进度。');
+    message('data-message', store.issue || '已导入');
     selected = null;
     setView('data');
     renderData();
@@ -469,14 +508,14 @@ $('clear-progress').addEventListener('click', () => {
     selected = null;
     resumeDismissed = false;
     setView('data');
-    message('data-message', '本应用的本地进度已清除。');
+    message('data-message', '已清除');
   } catch (error) { message('data-message', error.message); }
 });
 $('persist-storage').addEventListener('click', async () => {
   try {
     const granted = await navigator.storage?.persist?.();
-    message('data-message', granted ? '浏览器已授予持久存储。手动清除网站数据仍会删除进度，请继续定期备份。' : '浏览器暂未授予持久存储，或不支持此功能。请通过导出备份保护进度。');
-  } catch { message('data-message', '暂时无法申请持久存储，请使用导出备份。'); }
+    message('data-message', granted ? '已开启' : '浏览器不支持，请导出备份。');
+  } catch { message('data-message', '设置失败，请导出备份。'); }
 });
 
 function networkStatus() { $('network-notice').hidden = navigator.onLine; }

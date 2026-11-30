@@ -18,6 +18,11 @@ class Element {
     this.value = '';
     this.isConnected = false;
     this.content = '';
+    this.classes = new Set();
+    this.classList = {
+      toggle: (name, enabled) => { if (enabled) this.classes.add(name); else this.classes.delete(name); },
+      contains: name => this.classes.has(name),
+    };
   }
   get textContent() { return this.content + this.children.map(child => child.textContent).join(''); }
   set textContent(value) { this.replaceChildren(); this.content = String(value); }
@@ -49,6 +54,7 @@ class Element {
   }
   emit(type, data = {}) { return Promise.all((this.listeners.get(type) || []).map(listener => listener({ target: this, ...data }))); }
   click() { return this.emit('click'); }
+  focus() { this.focused = true; }
 }
 
 test('UI flow: authors first, quiet resume banner, independent video history, no autoplay on browsing', async t => {
@@ -71,8 +77,10 @@ test('UI flow: authors first, quiet resume banner, independent video history, no
     getElementById: id => elements.get(id),
     createElement: tag => new Element(tag),
     createElementNS: (_, tag) => new Element(tag),
-    querySelectorAll: query => query === '[data-view]' ? navigation : query === '[data-filter]' ? filters : [],
+    querySelectorAll: query => query === '[data-view]' ? navigation : query === '[data-filter]' ? filters :
+      query === '[data-player-background]' ? [elements.get('catalog-view'), elements.get('data-view')] : [],
     addEventListener() {}, hidden: false, head: new Element('head'), body: new Element('body'),
+    documentElement: { style: { overflow: '' } },
   };
   const a = 'aircAruvnKk', b = 'IHZwWFHWa-w', c = 'Ilg3gGewQ5U';
   const first = { id: 'course-one', title: 'CS336', author: 'Stanford', topic: 'Systems', language: 'English', description: '', videos: [{ id: a, title: 'First' }, { id: b, title: 'Second' }], resources: [], markdown: 'one.md' };
@@ -135,6 +143,11 @@ test('UI flow: authors first, quiet resume banner, independent video history, no
   assert.equal($('catalog-view').hidden, false);
   assert.equal($('watch-view').hidden, true);
   assert.equal(players.length, 0);
+  for (const removed of ['storage-label', 'save-label', 'transport-state', 'queue-hint', 'install-status']) {
+    assert.equal(elements.has(removed), false, removed + ' should not be a permanent status label');
+  }
+  assert.ok(!html.includes('每 2 秒'));
+  assert.ok(!html.includes('目录来自'));
   assert.equal($('resume-banner').hidden, false);
   assert.equal($('resume-title').textContent, 'CS336');
   assert.equal($('author-list').children.length, 2);
@@ -148,6 +161,11 @@ test('UI flow: authors first, quiet resume banner, independent video history, no
   await settle();
   assert.equal($('watch-view').hidden, false);
   assert.equal(players.at(-1).plays, 0);
+  assert.equal($('player-message').hidden, true);
+  players.at(-1).events.onAutoplayBlocked();
+  assert.equal($('player-message').hidden, true);
+  assert.equal($('play-toggle').attributes.get('aria-label'), '播放');
+  assert.equal($('course-resources').open, false);
   assert.equal(JSON.parse(values.get(STORAGE_KEY)).courses['course-two'], undefined);
   await $('back-to-library').click();
   assert.equal($('resume-title').textContent, 'CS336');
@@ -156,9 +174,26 @@ test('UI flow: authors first, quiet resume banner, independent video history, no
   await settle();
   assert.equal(players.at(-1).time, 70);
   assert.equal(players.at(-1).plays, 1);
+  await $('expand-player').click();
+  assert.equal(document.body.classList.contains('player-expanded'), true);
+  assert.equal($('player-stage').classList.contains('is-expanded'), true);
+  assert.equal($('catalog-view').inert, true);
+  assert.equal(document.documentElement.style.overflow, 'hidden');
+  assert.equal($('playback-rate').disabled, false);
+  $('playback-rate').value = '1.5';
+  await $('playback-rate').emit('change');
+  assert.equal(players.at(-1).rate, 1.5);
+  assert.equal(JSON.parse(values.get(STORAGE_KEY)).settings.rate, 1.5);
   await $('lesson-list').children[1].children[0].click();
   await settle();
   const player = players.at(-1);
+  assert.equal(player.rate, 1.5);
+  assert.equal($('player-stage').classList.contains('is-expanded'), true);
+  await $('expand-player').click();
+  assert.equal(document.body.classList.contains('player-expanded'), false);
+  assert.equal($('catalog-view').inert, false);
+  assert.equal(document.documentElement.style.overflow, '');
+  assert.equal($('expand-player').focused, true);
   player.time = 35;
   player.emit(2);
   const saved = JSON.parse(values.get(STORAGE_KEY));

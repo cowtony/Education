@@ -19,6 +19,10 @@
     <symbol id="icon-book" viewBox="0 0 24 24"><path d="M4 4h6c2 0 2 1 2 2 0-1 0-2 2-2h6v15h-6c-1 0-2 0-2 1 0-1-1-1-2-1H4zM12 6v14"/></symbol>
     <symbol id="icon-progress" viewBox="0 0 24 24"><path d="M4 19h16M6 15v-4m6 4V5m6 10V8"/></symbol>
     <symbol id="icon-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></symbol>
+    <symbol id="icon-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="icon-next" viewBox="0 0 24 24"><path d="m5 5 10 7-10 7zM19 5v14"/></symbol>
+    <symbol id="icon-expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+    <symbol id="icon-collapse" viewBox="0 0 24 24"><path d="M9 4v5H4m11-5v5h5M4 15h5v5m6 0v-5h5"/></symbol>
     <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
     <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="icon-back" viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M3 12h18"/></symbol>
@@ -26,19 +30,18 @@
   </svg>
   <a class="skip-link" href="#main">跳到主要内容</a>
   <div class="page">
-    <header class="masthead">
+    <header class="masthead" data-player-background>
       <a class="brand" href="./" aria-label="ML Infra 课程书架"><img src="./assets/icon.svg" alt="" width="28" height="28"><strong>ML Infra</strong><span>Education</span></a>
-      <span id="storage-label" class="storage-label">进度保存在本机</span>
     </header>
-    <aside id="resume-banner" class="resume-banner" aria-label="上次播放" hidden>
+    <aside id="resume-banner" class="resume-banner" aria-label="上次播放" data-player-background hidden>
       <button id="resume-open" class="resume-open"><svg class="icon" aria-hidden="true"><use href="#icon-play"/></svg><span class="resume-copy"><strong id="resume-title"></strong><span id="resume-detail"></span></span><span class="resume-action">继续</span></button>
       <button id="dismiss-resume" class="dismiss-button" aria-label="关闭本次续播提示"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
     </aside>
-    <p id="network-notice" class="notice" hidden>当前离线，可以查看已保存的目录和进度。播放视频需要联网。</p>
-    <p id="storage-notice" class="notice warning" role="status" hidden></p>
-    <p id="update-notice" class="notice" hidden>新版本已准备好。关闭所有此应用窗口后重新打开即可更新，进度会保留。</p>
+    <p id="network-notice" class="notice" data-player-background hidden>已离线</p>
+    <p id="storage-notice" class="notice warning" role="status" data-player-background hidden></p>
+    <p id="update-notice" class="notice" data-player-background hidden>新版本可用，关闭后重新打开。</p>
     <main id="main">
-      <section id="catalog-view" aria-labelledby="catalog-heading">
+      <section id="catalog-view" aria-labelledby="catalog-heading" data-player-background>
         <div class="page-heading"><h1 id="catalog-heading">课程书架</h1><span id="catalog-count" class="muted">正在读取课程</span></div>
         <div class="catalog-tools">
           <label class="search-box"><span class="sr-only">搜索作者或课程</span><input id="course-search" type="search" placeholder="搜索作者、学校或课程" autocomplete="off"></label>
@@ -46,46 +49,52 @@
         </div>
         <div id="author-list" class="author-list"></div>
         <p id="empty-search" class="empty-message" hidden>没有匹配的课程。</p>
-        <p class="library-footnote">点击作者或学校展开系列。每个视频分别记录播放位置，不会互相覆盖。</p>
       </section>
       <section id="watch-view" aria-labelledby="course-title" hidden>
-        <button id="back-to-library" class="back-link"><svg class="icon" aria-hidden="true"><use href="#icon-back"/></svg>返回书架</button>
-        <div class="course-heading"><p id="course-author" class="muted"></p><h1 id="course-title"></h1><p id="course-meta" class="muted"></p></div>
+        <button id="back-to-library" class="back-link" data-player-background><svg class="icon" aria-hidden="true"><use href="#icon-back"/></svg>书架</button>
+        <div class="course-heading" data-player-background><p id="course-author" class="muted"></p><h1 id="course-title"></h1><p id="course-meta" class="muted"></p></div>
         <div class="study-layout">
           <div class="watch-column">
+            <div id="player-stage" class="player-stage" role="region" aria-label="视频播放器">
             <div class="player-shell">
               <div id="player-cover" class="player-cover"><button id="start-player" class="start-player" disabled><svg class="icon" aria-hidden="true"><use href="#icon-play"/></svg><span id="start-label">播放</span></button></div>
               <div id="youtube-mount" hidden></div>
             </div>
             <div class="player-footer">
-              <div class="lesson-line"><strong id="lesson-title">选择视频</strong><span id="transport-state"></span></div>
+              <div class="lesson-line"><strong id="lesson-title">选择视频</strong><span id="playback-time">0:00</span></div>
               <div class="progress-track" aria-hidden="true"><span id="progress-fill"></span></div>
-              <div class="time-line"><span id="playback-time">0:00</span><span id="save-label">播放后自动保存</span></div>
-              <div class="transport" aria-label="播放控制"><button id="backward" class="secondary" aria-label="回退 15 秒" disabled>−15 秒</button><button id="play-toggle" class="primary" disabled>播放</button><button id="forward" class="secondary" aria-label="快进 15 秒" disabled>+15 秒</button></div>
-              <div class="player-options"><label>倍速 <select id="playback-rate" aria-label="播放倍速"><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></label><button id="next-lesson" class="text-button" disabled>下一讲</button><a id="youtube-link" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer">在 YouTube 打开</a></div>
+              <div class="player-controls" aria-label="播放控制">
+                <button id="backward" class="control-button" aria-label="回退 15 秒" title="回退 15 秒" disabled>−15</button>
+                <button id="play-toggle" class="control-button play-button" aria-label="播放" title="播放" disabled><svg class="icon" aria-hidden="true"><use id="play-symbol" href="#icon-play"/></svg></button>
+                <button id="forward" class="control-button" aria-label="快进 15 秒" title="快进 15 秒" disabled>+15</button>
+                <button id="next-lesson" class="control-button" aria-label="下一讲" title="下一讲" disabled><svg class="icon" aria-hidden="true"><use href="#icon-next"/></svg></button>
+                <label class="rate-control"><span class="sr-only">倍速</span><select id="playback-rate" aria-label="播放倍速" disabled><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></label>
+                <button id="expand-player" class="control-button" aria-label="展开播放器" title="展开播放器" aria-pressed="false"><svg class="icon" aria-hidden="true"><use id="expand-symbol" href="#icon-expand"/></svg></button>
+              </div>
               <p id="player-message" class="inline-message" role="status" hidden></p><button id="retry-player" class="secondary" hidden>重新连接</button>
+              <a id="youtube-link" class="external-video" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" hidden>在 YouTube 打开</a>
             </div>
-            <div class="course-notes"><p id="course-description"></p><div id="resource-links"></div><a id="markdown-link" href="./catalog.json" target="_blank" rel="noopener">课程 Markdown</a></div>
+            </div>
           </div>
-          <aside class="study-rail" aria-label="视频目录与进度"><div class="rail-heading"><h2>视频目录</h2><span id="queue-count" class="muted"></span></div><div id="course-completion" class="course-completion"></div><ol id="lesson-list" class="lesson-list"></ol><p id="queue-hint" class="small-note"></p></aside>
+          <aside class="study-rail" aria-label="选集" data-player-background><div class="rail-heading"><h2>选集</h2><span id="queue-count" class="muted"></span></div><div id="course-completion" class="course-completion"></div><ol id="lesson-list" class="lesson-list"></ol></aside>
         </div>
+        <details id="course-resources" class="course-notes" data-player-background><summary>资料<svg class="icon chevron" aria-hidden="true"><use href="#icon-chevron"/></svg></summary><div class="resource-content"><p id="course-description"></p><div id="resource-links"></div><a id="markdown-link" href="./catalog.json" target="_blank" rel="noopener">Markdown</a></div></details>
       </section>
-      <section id="data-view" aria-labelledby="data-heading" hidden>
+      <section id="data-view" aria-labelledby="data-heading" data-player-background hidden>
         <div class="page-heading"><h1 id="data-heading">学习进度</h1><span id="progress-overview" class="muted"></span></div>
         <div id="progress-courses" class="progress-courses"></div>
-        <p id="empty-progress" class="empty-message">还没有观看记录。播放任意课程后，会在这里显示每个视频的位置。</p>
-        <details class="settings-panel"><summary>备份与设置<span class="muted">进度只保存在此设备</span></summary><div class="settings-content">
-          <section class="setting-block"><h2>续播回退</h2><label class="setting-row">继续播放时提前一点<select id="rewind-setting"><option value="0">不回退</option><option value="10">10 秒</option><option value="15">15 秒</option></select></label></section>
-          <section class="setting-block"><h2>进度备份</h2><p id="backup-summary"></p><div class="button-row"><button id="export-progress" class="secondary">导出进度</button><label class="secondary file-button">导入备份<input id="import-progress" type="file" accept=".json,application/json"></label></div><button id="export-recovery" class="text-button" hidden>下载原始损坏存档</button><p class="small-note">备份会保留全部视频记录。导入时合并，播放位置采用较新的记录。</p></section>
-          <section class="setting-block"><h2>添加到主屏幕</h2><p>iPhone：Safari → 分享 → 添加到主屏幕。Android：浏览器菜单 → 安装应用或添加到主屏幕。</p><p id="install-status" class="small-note">固定从同一个入口观看，不同浏览器和设备不会自动共享进度。</p></section>
-          <section class="setting-block"><h2>本地存储</h2><p>清除网站数据、换手机或浏览器回收存储，都可能丢失进度。请定期导出备份。</p><button id="persist-storage" class="text-button">请求浏览器保留本地数据</button><p class="small-note">YouTube 视频仍需要联网，其原生 App 的进度无法同步到这里。嵌入播放器适用 YouTube 的隐私政策。</p><button id="clear-progress" class="danger-link">清除本应用的本地进度</button></section>
+        <p id="empty-progress" class="empty-message">暂无观看记录</p>
+        <details class="settings-panel"><summary>设置</summary><div class="settings-content">
+          <section class="setting-block"><label class="setting-row">续播回退<select id="rewind-setting"><option value="0">不回退</option><option value="10">10 秒</option><option value="15">15 秒</option></select></label></section>
+          <section class="setting-block"><h2>备份</h2><p id="backup-summary"></p><div class="button-row"><button id="export-progress" class="secondary">导出</button><label class="secondary file-button">导入<input id="import-progress" type="file" accept=".json,application/json"></label></div><button id="export-recovery" class="text-button" hidden>下载原始存档</button></section>
+          <section class="setting-block"><h2>添加到主屏幕</h2><p>Safari → 分享 → 添加到主屏幕</p></section>
+          <section class="setting-block"><h2>本地数据</h2><p>进度不跨设备同步。清除网站数据前请先导出。</p><button id="persist-storage" class="text-button">保留本地数据</button><button id="clear-progress" class="danger-link">清除进度</button></section>
         </div></details>
         <p id="data-message" class="notice" role="status" hidden></p>
       </section>
     </main>
-    <footer class="site-footer">Markdown 课程库 · 本地观看记录</footer>
   </div>
-  <nav class="bottom-nav" aria-label="主要导航"><button data-view="catalog" aria-controls="catalog-view" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#icon-book"/></svg>书架</button><button data-view="data" aria-controls="data-view"><svg class="icon" aria-hidden="true"><use href="#icon-progress"/></svg>进度</button></nav>
+  <nav class="bottom-nav" aria-label="主要导航" data-player-background><button data-view="catalog" aria-controls="catalog-view" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#icon-book"/></svg>书架</button><button data-view="data" aria-controls="data-view"><svg class="icon" aria-hidden="true"><use href="#icon-progress"/></svg>进度</button></nav>
   <noscript><p class="notice">播放器需要启用 JavaScript。课程原文位于仓库的 collections 目录。</p></noscript>
 </body>
 </html>

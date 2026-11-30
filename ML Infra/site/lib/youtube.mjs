@@ -13,7 +13,7 @@ export function loadYouTube() {
       clearTimeout(timer);
       script.remove();
       loading = null;
-      reject(new Error('YouTube 暂时无法连接。请检查网络，然后重试。'));
+      reject(new Error('无法连接 YouTube，请重试。'));
     }
     window.onYouTubeIframeAPIReady = () => {
       clearTimeout(timer);

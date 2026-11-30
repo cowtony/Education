@@ -202,3 +202,18 @@ test('Closing an unchanged paused session does not rewrite its progress timestam
   session.dispose();
   assert.equal(writes, 1);
 });
+
+test('Speed selection uses supported rates and rejects unsupported choices', () => {
+  const { session, player, store } = setup();
+  session.attach(player);
+  session.onState(5);
+  assert.deepEqual(session.rates(), [1, 1.5, 2]);
+  session.rate(1.5);
+  assert.equal(player.rate, 1.5);
+  assert.equal(store.state.settings.rate, 1.5);
+  session.rate(9);
+  assert.equal(player.rate, 1.5);
+  assert.equal(store.state.settings.rate, 1.5);
+  session.dispose();
+  assert.deepEqual(session.rates(), []);
+});

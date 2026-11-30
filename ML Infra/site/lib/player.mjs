@@ -84,7 +84,7 @@ export class PlaybackSession {
     if (this.restoring && (value === 5 || value === 1)) {
       if (value === 1) this.wantsPlay = true;
       if (!this.queue.length) {
-        this.notify({ type: 'error', message: '合集没有返回可播放的视频，请使用原站链接或重试。' });
+        this.notify({ type: 'error', message: '无法载入选集，请重试。' });
         return;
       }
       const desired = this.plan || resumePlan(this.course, this.store.state, this.queue, this.explicitIndex, this.requestedVideoId);
@@ -92,10 +92,10 @@ export class PlaybackSession {
         this.unavailableRequested = true;
         this.wantsPlay = false;
         this.player.pauseVideo();
-        this.notify({ type: 'error', message: '这个视频已不在当前合集，未自动切换到其他视频。请使用下方原站链接，历史进度仍然保留。' });
+        this.notify({ type: 'error', message: '视频已移出合集，请在 YouTube 打开。' });
         return;
       }
-      if (desired.missing) this.notify({ type: 'warning', message: '上次的视频已不在当前合集，将从第一讲开始；旧进度仍保留。' });
+      if (desired.missing) this.notify({ type: 'warning', message: '上次的视频已移出合集，已回到第一讲。' });
       this.restoring = false;
       // Re-cue by stable video identity after a playlist reorder, without marking it watched.
       if (!this.plan || this.player.getPlaylistIndex() !== desired.index) {
@@ -118,7 +118,7 @@ export class PlaybackSession {
         this.lastPlayedId = snapshot.videoId;
         if (this.finishedId === snapshot.videoId) this.finishedId = null;
         const preferred = this.store.state.settings.rate;
-        if (this.player.getAvailablePlaybackRates().includes(preferred) && snapshot.rate !== preferred) this.player.setPlaybackRate(preferred);
+        if (this.rates().includes(preferred) && snapshot.rate !== preferred) this.player.setPlaybackRate(preferred);
       }
       this.save();
     } else if (value === 2) this.save();
@@ -160,9 +160,16 @@ export class PlaybackSession {
     this.player.seekTo(Math.max(0, Math.min(snapshot.duration || Infinity, snapshot.position + delta)), true);
   }
 
+  rates() {
+    if (!this.ready || this.disposed) return [];
+    const values = this.player.getAvailablePlaybackRates?.();
+    return Array.isArray(values) ? [...new Set(values.filter(value => Number.isFinite(value) && value >= .25 && value <= 4))].sort((a, b) => a - b) : [];
+  }
+
   rate(value) {
+    if (this.ready && !this.disposed && !this.rates().includes(value)) return;
     this.store.settings({ rate: value });
-    if (this.ready && !this.disposed && this.player.getAvailablePlaybackRates().includes(value)) this.player.setPlaybackRate(value);
+    if (this.ready && !this.disposed) this.player.setPlaybackRate(value);
   }
 
   dispose() {

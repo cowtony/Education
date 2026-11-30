@@ -53,3 +53,30 @@ test('Service worker caches only this app and never deletes sibling app caches',
   assert.equal(await navigation, cachedIndex);
   assert.ok(lookedUp.includes(scope + 'index.html'));
 });
+
+test('Player toolbar lives inside the expandable stage and explanatory copy is not permanent', async () => {
+  const html = await readFile(dist + '/index.html', 'utf8');
+  const stack = [];
+  const parents = new Map();
+  const voidTags = new Set(['meta', 'link', 'img', 'input', 'br']);
+  for (const match of html.matchAll(/<(\/?)([a-z][a-z0-9]*)\b([^>]*?)(\/?)>/gi)) {
+    const [, closing, tag, attrs, selfClosing] = match;
+    if (closing) {
+      assert.equal(stack.pop()?.tag, tag, 'Unbalanced HTML element ' + tag);
+      continue;
+    }
+    const id = attrs.match(/\bid="([^"]+)"/)?.[1];
+    if (id) {
+      assert.equal(parents.has(id), false, 'Duplicate HTML ID ' + id);
+      parents.set(id, stack.map(parent => parent.id).filter(Boolean));
+    }
+    if (!selfClosing && !voidTags.has(tag)) stack.push({ tag, id });
+  }
+  assert.equal(stack.length, 0);
+  for (const id of ['youtube-mount', 'play-toggle', 'next-lesson', 'playback-rate', 'expand-player']) {
+    assert.ok(parents.get(id).includes('player-stage'), id + ' must stay available when expanded');
+  }
+  assert.ok(!parents.get('course-resources').includes('player-stage'));
+  assert.ok(parents.get('course-description').includes('course-resources'));
+  for (const id of ['transport-state', 'save-label', 'queue-hint', 'storage-label']) assert.ok(!parents.has(id));
+});
