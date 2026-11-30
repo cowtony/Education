@@ -44,6 +44,9 @@ test('All ten checked-in collections build without network or secrets', async ()
   for (const name of await readdir(directory)) files.push({ name, content: await readFile(new URL(name, directory), 'utf8') });
   const catalog = createCatalog(files);
   assert.equal(catalog.courses.length, 10);
+  assert.deepEqual(groupCourses(catalog.courses, emptyState()).map(group => group.author), [
+    '王树森', '李宏毅', '李沐', '3Blue1Brown', 'Stanford',
+  ]);
   assert.equal(catalog.courses[0].id, 'stanford-cs336');
   assert.equal(catalog.courses.find(course => course.id === 'wangshusen-distributed-ml').videos.length, 4);
   assert.equal(catalog.courses.find(course => course.id === 'three-blue-one-brown').videos.length, 10);

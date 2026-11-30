@@ -1,5 +1,7 @@
 import { own, currentRecord, formatTime } from './model.mjs';
 
+const AUTHOR_POSITION = new Map([['王树森', 0], ['李宏毅', 1], ['Stanford', 3]]);
+
 export function courseQueue(course, state) {
   if (course.videos.length) return course.videos.map(video => video.id);
   const saved = own(state.queues || {}, course.id);
@@ -59,7 +61,9 @@ export function groupCourses(courses, state, query = '', filter = 'all') {
     if (!groups.has(course.author)) groups.set(course.author, { author: course.author, courses: [] });
     groups.get(course.author).courses.push({ course, progress });
   }
-  return [...groups.values()];
+  // Stable sorting keeps unlisted authors in their existing relative order.
+  return [...groups.values()].sort((a, b) =>
+    (AUTHOR_POSITION.get(a.author) ?? 2) - (AUTHOR_POSITION.get(b.author) ?? 2));
 }
 
 export function latestPlayback(courses, state) {

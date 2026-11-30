@@ -18,10 +18,27 @@ function disk() {
 
 test('The shelf has authors first and series inside, preserving course order', () => {
   const groups = groupCourses([first, third, second], emptyState());
-  assert.deepEqual(groups.map(group => group.author), ['Stanford', '李宏毅']);
-  assert.deepEqual(groups[0].courses.map(item => item.course.id), [first.id, second.id]);
+  assert.deepEqual(groups.map(group => group.author), ['李宏毅', 'Stanford']);
+  assert.deepEqual(groups.find(group => group.author === 'Stanford').courses.map(item => item.course.id), [first.id, second.id]);
   assert.equal(groupCourses([first, second, third], emptyState(), 'cs221')[0].courses.length, 1);
   assert.equal(groupCourses([first, second, third], emptyState(), 'Stanford')[0].courses.length, 2);
+});
+
+test('Pinned authors surround other authors without changing series order', () => {
+  const courses = [
+    first,
+    { ...first, id: 'limu-one', author: '李沐' },
+    { ...first, id: 'wang-first', author: '王树森' },
+    third,
+    { ...first, id: 'blue-one', author: '3Blue1Brown' },
+    { ...first, id: 'wang-second', author: '王树森' },
+    { ...first, id: 'new-author', author: 'New Author' },
+    second,
+  ];
+  const groups = groupCourses(courses, emptyState());
+  assert.deepEqual(groups.map(group => group.author), ['王树森', '李宏毅', '李沐', '3Blue1Brown', 'New Author', 'Stanford']);
+  assert.deepEqual(groups[0].courses.map(item => item.course.id), ['wang-first', 'wang-second']);
+  assert.deepEqual(groups.at(-1).courses.map(item => item.course.id), [first.id, second.id]);
 });
 
 test('Course completion counts finished videos, not a seek position or a guessed total', () => {

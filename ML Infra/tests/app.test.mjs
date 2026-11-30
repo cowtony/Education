@@ -138,7 +138,7 @@ test('UI flow: authors first, quiet resume banner, independent video history, no
   assert.equal($('resume-banner').hidden, false);
   assert.equal($('resume-title').textContent, 'CS336');
   assert.equal($('author-list').children.length, 2);
-  const stanford = $('author-list').children[0];
+  const stanford = $('author-list').children.find(group => group.children[0].textContent.includes('Stanford'));
   assert.equal(stanford.open, false);
   assert.equal(stanford.children[1].children.length, 2);
   stanford.open = true;
@@ -151,7 +151,7 @@ test('UI flow: authors first, quiet resume banner, independent video history, no
   assert.equal(JSON.parse(values.get(STORAGE_KEY)).courses['course-two'], undefined);
   await $('back-to-library').click();
   assert.equal($('resume-title').textContent, 'CS336');
-  assert.equal($('author-list').children[0].open, true);
+  assert.equal($('author-list').children.find(group => group.children[0].textContent.includes('Stanford')).open, true);
   await $('resume-open').click();
   await settle();
   assert.equal(players.at(-1).time, 70);
