@@ -23,7 +23,8 @@ npm run dev
 npm run build
 ~~~
 
-生成的 dist/ 是唯一允许用于静态托管的目录。不要直接双击 HTML 文件：
+生成的 dist/ 可单独托管视频播放器。与图站一起预览时，从仓库根目录运行
+`node scripts/serve-pages.mjs`，默认端口 4174。不要直接双击 HTML 文件：
 YouTube 播放器需要正常 HTTP(S) 来源和 Referer。
 
 ## 已实现
@@ -153,24 +154,27 @@ YouTube 自带全屏属于播放器或系统视频界面，页面控件不能插
 
 ## GitHub Pages
 
-仓库提供工作流 .github/workflows/ml-infra-pages.yml：
+仓库提供工作流 `.github/workflows/ml-infra-pages.yml`，显示为 **Education Pages**：
 
-- 推送到 master 且修改了 ML Infra/ 下的文件或此工作流时，自动测试、构建并发布。
+- 推送到 master 且修改视频站、ML Visualization、合并构建脚本或此工作流时，自动测试、构建并发布。
 - 只修改 Education 中的其他课程资料，不触发这份发布工作流。
-- 保留手动入口，可在 Actions 中运行 “ML Infra Pages”。
+- 保留手动入口，可在 Actions 中运行 “Education Pages”。
 - 测试或构建失败时，不执行部署。
 
-它只上传本目录的 dist，不上传 Education 中的其他课程、历史作业或文件。
+它将本目录的 dist 和白名单校验后的 ML Visualization/dist 合并到 `_site/`，
+只上传这个生成目录，不上传其他课程、历史作业或文件。
+视频播放器保留 `/Education/`，教学图站使用 `/Education/ml-visualization/`。
+视频进度存储键不变；视频 Service Worker 不缓存或拦截图站。
 本机 commit 或同步到 MacMini 不会发布；由用户执行 git push 后才会触发自动发布。
 工作流不修改仓库可见性，也不会自动开启 Pages。
 
 正式发布前确认：
 
 1. 当前仓库的公开范围和 Git 历史是否适合分享。
-2. 仓库是否已经有 Pages 网站。每个仓库只有一个 Pages 站点，
-   此工作流会把本应用部署到该站点根目录，不能无意覆盖旧站点。
+2. 每个仓库只有一个 Pages 站点，但可以有多个页面和子站。
+   使用合并构建，不能分别部署两个产物覆盖彼此。
 3. 在仓库 Settings → Pages 中选择 GitHub Actions，再向 master 推送相关改动，
-   或手动运行 “ML Infra Pages”。部署后使用工作流返回的地址。
+   或手动运行 “Education Pages”。部署后使用工作流返回的地址。
 
 所有资源路径均为相对路径，兼容项目站点 /Education/ 前缀。
 Service Worker 只处理构建清单中的本应用文件，也只清理自身 scope 下的旧缓存。

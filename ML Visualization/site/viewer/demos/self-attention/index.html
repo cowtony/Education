@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Self-Attention · ML Visualization</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../atlas.css?v=20261029-self-attention">
+  <link rel="stylesheet" href="../../attention.css?v=20261120-shared-ports">
+</head>
+<body class="attention-page">
+  <header class="appbar">
+    <div class="model-switcher"><a class="model-brand" href="../attention/index.html" aria-label="ML Visualization"><span class="mark" aria-hidden="true"></span><span class="wordmark">ML Visualization</span></a><select id="model-navigation" aria-label="Select model"></select></div>
+    <label class="query-control">Highlight <select id="query-choice" aria-label="Highlight query position"></select></label>
+    <button id="clear-source">Clear highlight</button>
+    <div class="attention-tools"><button id="attention-export">Export SVG</button><button id="source-toggle">Scope / source</button></div>
+  </header>
+  <main>
+    <div class="attention-intro"><h1>Self-Attention · One sequence, three projections</h1><span id="attention-dimensions"></span><div class="attention-role-legend" aria-label="Attention roles"><span class="query">Q asks</span><span class="key">K matches</span><span class="value">V supplies content</span></div></div>
+    <section class="attention-canvas" aria-label="One input sequence supplies Queries, Keys and Values">
+      <svg id="attention-graph" role="group" aria-label="Unmasked single-head self-attention. Read bottom to top." tabindex="0"></svg>
+      <div class="viewport-controls"><button id="attention-fit">Fit all</button><button id="attention-minus" aria-label="Zoom out">−</button><span id="attention-zoom">100%</span><button id="attention-plus" aria-label="Zoom in">+</button></div>
+    </section>
+    <p class="attention-footer">From Cross to Self: the same X now supplies Q, K and V through independent projections. Input +/− reveals every token's embedding and position.</p>
+    <p class="sr-only" id="attention-status" role="status" aria-live="polite"></p>
+    <p id="attention-error" role="alert" hidden></p>
+  </main>
+  <dialog id="source-dialog" aria-labelledby="attention-scope-title">
+    <div class="panel-title"><h2 id="attention-scope-title">Self-attention, before Transformer</h2><button id="close-source" aria-label="Close scope">×</button></div>
+    <p><strong>From Cross to Self.</strong> Cross-Attention reads K/V from X using Q from X′. Here X′ = X: queries and source come from the same sequence. The dot-product, Softmax and Value weighted sum are unchanged. Three independent W matrices still produce distinct Q/K/V; self-attention does not mean reading only the current token.</p>
+    <p><strong>One sequence X, shown once.</strong> “the cat sat” maps to synthetic token IDs [11,12,13], which look up fixed four-dimensional embeddings e. At shared sequence positions [0,1,2], fixed sinusoidal vectors p are added: x = e+p. The same position-aware x<sub>i</sub> supplies q<sub>:i</sub> = W<sub>Q</sub>x<sub>i</sub>, k<sub>:i</sub> = W<sub>K</sub>x<sub>i</sub> and v<sub>:i</sub> = W<sub>V</sub>x<sub>i</sub>. There is no separate query sequence or second position addition.</p>
+    <p><strong>Same inputs, not identical projections.</strong> W<sub>Q</sub>, W<sub>K</sub> and W<sub>V</sub> are three independent parameter matrices. Each is reused across all positions and shown once. Red Queries, green Keys and blue Values therefore have different roles and may have different numbers. Lines meet at shared junctions outside each whole W matrix, not at individual cell gaps. Inputs are not summed or concatenated; every token keeps its own projection result.</p>
+    <p><strong>One output per position.</strong> For each query j, s<sub>:j</sub> = Kᵀq<sub>:j</sub> / √d<sub>k</sub>, α<sub>:j</sub> = softmax(s<sub>:j</sub>) and c<sub>:j</sub> = Vα<sub>:j</sub>. Softmax normalizes over that query's source positions, not over query positions. All three contexts stay visible. Highlighting a position changes emphasis only.</p>
+    <p><strong>No mask.</strong> Every query can read all positions, including its own and later positions. “Self” does not mean attending only to oneself. This is the unmasked setting, not a causal next-token decoder.</p>
+    <p><strong>Column-vector convention; batch axis omitted.</strong> Each e, p and x is [4,1], W<sub>Q</sub>/W<sub>K</sub> are [2,4], W<sub>V</sub> is [4,4], q/k are [2,1], and v/c are [4,1]. Combining the displayed columns gives Q/K [2,3], V [4,3], A [3,3] and C [4,3]. Each column of A is one α vector and sums to 1; C = VA.</p>
+    <p>Open a W grid for the numerical projection, a weight box for dot products, scaling and Softmax, or a context box for its weighted sum. Details stay open independently. Repeated K/V grids inside arithmetic are views of the same activations, not extra parameters.</p>
+    <p><strong>Synthetic fixture, not a trained model.</strong> Word embeddings and W values are declared in the executable reference. The Q/K/V matrices reuse the previous Attention lesson's values so the input-origin difference is easy to compare. Numbers retain full precision internally and are rounded only for display.</p>
+    <p><strong>One input disclosure for the whole sequence.</strong> Use the input group's top-right +/− to show or hide every token's actual embedding and position vectors together. This leaves all open attention and projection details unchanged. Individual X clicks only highlight a route. There is no detached input title bar or separate positional encoding page.</p>
+    <p>The fixed sinusoidal rule at width 4 is p(t) = [sin(t), cos(t), sin(t/100), cos(t/100)]ᵀ for zero-based t, with angles in radians. Generally, p(t)[2r] = sin(t / 10000<sup>2r/d</sup>) and p(t)[2r+1] = cos(t / 10000<sup>2r/d</sup>). Position 0 gives [0,1,0,1]. Addition is elementwise and preserves width [4,1], not concat. Repeating a token would repeat its embedding, while a different position changes p and therefore x.</p>
+    <p>This simplified recipe starts from raw embeddings, adds positions once, and omits embedding scaling and dropout. In a deeper layer, X is normally the previous layer's hidden state; do not repeat the raw input recipe or blindly add positions again. <a href="../multihead-attention/index.html">Continue to Multi-Head Self-Attention and W<sub>O</sub></a>. Bias, residuals, normalization and feed-forward blocks are not declared in this fixture.</p>
+    <p><a href="../attention/index.html">Compare Cross-Attention: Q comes from a different input sequence</a><br><a href="reference.py">Executable Python reference and fixed data</a><br><a href="example-data.js">Generated fixture and reference results</a><br><a href="../../attention-math.js">Shared browser calculation</a></p>
+  </dialog>
+  <script src="example-data.js?v=20261030-input-formation"></script>
+  <script src="../../vendor/d3.min.js"></script>
+  <script src="../../math-text.js?v=20261029-position"></script>
+  <script src="../../tensor-glyph.js?v=20261029-self-attention"></script>
+  <script src="../../lesson-svg.js?v=20261029-multihead"></script>
+  <script src="../../catalog.js?v=20261030-transformer"></script>
+  <script src="../../navigation.js?v=20261029-self-attention"></script>
+  <script src="../../attention-math.js?v=20261030-transformer"></script>
+  <script src="../../attention-input-glyph.js?v=20261030-grouped-input"></script>
+  <script src="../../attention-glyph.js?v=20261120-shared-ports"></script>
+  <script src="../../attention.js?v=20261112-attention-roles"></script>
+<script src="../../../public-home.js"></script></body>
+</html>

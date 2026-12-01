@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Interactive explanations of gradients, recurrent networks and attention. Synthetic teaching examples with inspectable calculations.">
+  <title>ML Visualization</title>
+  <link rel="icon" href="viewer/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header><a class="brand" href="./"><img src="viewer/favicon.svg" alt="" width="28" height="28"><strong>ML Visualization</strong></a><a class="video-link" href="../">Video courses</a></header>
+  <main>
+    <section class="intro">
+      <p class="eyebrow">LEARN BY INSPECTING</p>
+      <h1>Understand the computation.</h1>
+      <p>Follow a tensor, open a layer, inspect a gradient. Start with the fundamentals and work toward attention and Transformer.</p>
+      <p class="scope">All examples use fixed or synthetic teaching data. Reference calculations are included.</p>
+    </section>
+    <div class="catalog-tools"><label><span class="sr-only">Find a topic</span><input id="topic-search" type="search" placeholder="Find a topic" autocomplete="off"></label><span id="count" role="status"></span></div>
+    <section id="cards" class="cards" aria-label="Learning diagrams"></section>
+    <noscript><p>JavaScript is needed for the interactive lesson directory.</p><a href="viewer/demos/backprop/index.html">Start with Back Propagation</a></noscript>
+    <footer>Explore in learning order. Each lesson keeps its own focus; diagrams and code are available without an account.</footer>
+  </main>
+  <script src="lessons.js"></script><script src="gallery.js"></script>
+</body>
+</html>

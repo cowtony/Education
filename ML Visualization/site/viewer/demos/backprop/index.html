@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Back Propagation · ML Visualization</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../atlas.css?v=20261028-derivative-operators">
+  <link rel="stylesheet" href="../../backprop.css?v=20261028-scalar-sgd">
+  <link rel="stylesheet" href="../../scalar-flow.css?v=20261028-decimal-seed">
+</head>
+<body class="backprop-page">
+  <header class="appbar">
+    <div class="model-switcher">
+      <a class="model-brand" href="../rnn/model-architecture/index.html" aria-label="ML Visualization home"><span class="mark" aria-hidden="true"></span><span class="wordmark">ML Visualization</span></a>
+      <select id="model-navigation" aria-label="Select model"></select>
+    </div>
+    <h1 class="sr-only">Back Propagation</h1>
+    <div class="lesson-tabs" role="group" aria-label="Choose explanation">
+      <button id="show-chain" aria-pressed="true">Chain rule</button>
+      <button id="show-rnn" aria-pressed="false">Shared RNN</button>
+    </div>
+    <a class="back-to-model" href="../rnn/model-architecture/index.html">RNN architecture ↗</a>
+    <button id="source-toggle" aria-expanded="false">Scope / source</button>
+  </header>
+  <main>
+    <section class="lesson-heading">
+      <div><h2 id="lesson-title"></h2><p id="lesson-summary"></p><p id="activation-hint" hidden></p></div>
+      <div id="lesson-controls"></div>
+    </section>
+    <div class="lesson-legend" aria-label="Connection legend">
+      <span><i class="forward-key"></i><span id="forward-legend">Forward values →</span></span>
+      <span><i class="backward-key"></i><span id="backward-legend">Backward gradients ←</span></span>
+      <span><i class="parameter-key"></i><span id="third-legend">Edge labels: local derivatives</span></span>
+      <span id="gradient-notation">g<sub>v</sub> = ∂L/∂v</span>
+      <span class="inspect-hint">Click a backward node to trace its chain</span>
+    </div>
+    <section class="lesson-canvas" aria-label="Forward and backward diagram">
+      <svg id="lesson-graph" role="group" aria-label="Forward values and reverse gradient computation" tabindex="0"></svg>
+      <div class="viewport-controls"><button id="lesson-fit" class="fit">Fit all</button><button id="lesson-minus" aria-label="Zoom out">−</button><span id="lesson-zoom">100%</span><button id="lesson-plus" aria-label="Zoom in">+</button></div>
+      <aside id="local-rule" class="local-rule" aria-label="Selected local derivative" hidden>
+        <button id="close-rule" aria-label="Close local rule">×</button><h3 id="rule-title"></h3><div id="rule-content"></div>
+      </aside>
+    </section>
+    <div class="learning-footer">
+      <section class="gradient-summary" aria-label="Gradient accumulation and update" id="gradient-summary"></section>
+      <section id="sgd-report" class="sgd-report" aria-label="Scalar SGD update" hidden>
+        <div class="sgd-equations"><h3 id="sgd-heading"></h3><code id="sgd-weight"></code><code id="sgd-bias"></code><code id="sgd-outputWeight"></code><code id="sgd-outputBias"></code><p id="sgd-note"></p></div>
+        <div class="sgd-loss"><strong id="sgd-loss"></strong><svg id="sgd-loss-chart" viewBox="0 0 180 44" role="img"></svg><small id="sgd-loss-range"></small></div>
+      </section>
+    </div>
+    <div class="lesson-status sr-only" id="lesson-status" role="status" aria-live="polite"></div>
+  </main>
+  <dialog id="source-dialog" aria-labelledby="source-title">
+    <div class="panel-title"><h2 id="source-title">Teaching scope</h2><button id="close-source" aria-label="Close source">×</button></div>
+    <section id="scalar-scope">
+      <p>One scalar hidden unit followed by one scalar output unit: <code>z₁=w₁·x₁+w₁·x₂+b₁</code>, <code>h=ReLU(z₁)</code>, <code>z₂=w₂·h+b₂</code>, <code>ŷ=Sigmoid(z₂)</code>, <code>L=(ŷ−y)²</code>. Both activations are always visible. Squared error has no factor of 1/2, binary cross-entropy, batch or mean reduction.</p>
+      <p>ReLU uses the standard zero subgradient at z₁=0. When it is closed, gradients for w₁, b₁ and w₂ are zero, but b₂ can still learn. z₂ is the pre-sigmoid logit. The fixed label is y=1; the sigmoid prediction approaches 1 as the logit increases. L is the squared-error loss.</p>
+      <p>Gold numbers are forward values. Red numbers are gradients g<sub>v</sub> = ∂L/∂v. Backward starts at ∂L/∂L=1: the loss has derivative 1 with respect to itself, regardless of its current value. Each backward edge names its local derivative as output/operand, such as ∂z₂/∂b₂=1. Click a backward node to highlight all Loss-to-node paths and their local derivatives. Both paths to shared w₁ contribute to its sum. Escape or the empty canvas clears the trace.</p>
+      <p>Learning rate choices are 0.01, 0.1 and 1, with 0.1 selected initially. A larger rate changes the update size; it is not a guarantee of faster convergence.</p>
+      <p><span id="scalar-fixture-values"></span> Step applies one SGD update; Play applies up to 10 at a readable pace. All four parameters use gradients from the same forward/backward pass and update simultaneously. The graph then recalculates. This is a local teaching simulation on one fixed example, not a training job.</p>
+      <p>Start w₁ restarts with the chosen weight and restores the other initial parameters. Reset restores the entire fixture and clears loss history. Inputs x₁, x₂ and target y stay fixed. Playback pauses on inspection, mode switch, hidden tab or page exit.</p>
+      <p>Values use ordinary decimals, rounded to at most six decimal places. ≈0 means a nonzero value is too small at that display precision, not an exactly zero gradient. Click a node for more precise decimals. Rounded terms may differ slightly from their displayed sum; all calculations and SGD use full precision.</p>
+      <p><a href="scalar-example.js">Declared scalar teaching fixture</a><br><a href="../../backprop-math.js">Forward evaluation and reverse-mode accumulation</a><br><a href="../../test-scalar-flow.cjs">Independent finite-difference checks</a></p>
+    </section>
+    <section id="rnn-scope" hidden>
+    <p>The RNN reuses the exact dimensions and weights of the local RNN demo. This separate explanation adds a half-sum squared-error loss on the final readout and illustrates one SGD update. The original RNN source has no loss or optimizer and is unchanged.</p>
+    <p>Backpropagation computes derivatives of the total loss. It does not move the loss value through the network, and it does not update weights. Each use of a shared weight contributes to one accumulated gradient.</p>
+    <p>All displayed sample values are computed from the declared teaching fixture and rounded for display. The RNN fixture has <span id="fixture-batch"></span> samples; formulas keep B symbolic. Gradients include the batch sum, with no extra division by batch size or time steps.</p>
+    <p>Every recurrent weight, bias, readout parameter, and input gradient is checked against central finite differences. Max parameter error: <code id="finite-difference"></code>.</p>
+    <p><a href="reference.py">Teaching loss, BPTT and numerical checks</a><br><a href="../rnn/source.py">Original RNN forward source</a><br><a href="../../backprop-math.js">Scalar chain-rule calculation</a></p>
+    </section>
+  </dialog>
+  <script src="example-data.js?v=backprop-1"></script>
+  <script src="scalar-example.js?v=20261028-label-logit"></script>
+  <script src="../../vendor/d3.min.js"></script>
+  <script src="../../edge-routing.js?v=backprop-1"></script>
+  <script src="../../backprop-math.js?v=20261028-two-layer"></script>
+  <script src="../../math-text.js?v=20261028-catalog-math"></script>
+  <script src="../../lesson-number.js?v=20261028-decimal-seed"></script>
+  <script src="../../scalar-training.js?v=20261028-gradient-chains"></script>
+  <script src="../../activation-glyph.js?v=20261028-derivative-operators"></script>
+  <script src="../../scalar-flow.js?v=20261028-derivative-operators"></script>
+  <script src="../../catalog.js?v=20261028-catalog-math"></script>
+  <script src="../../navigation.js?v=20261027-shared-navigation"></script>
+  <script src="../../backprop.js?v=20261028-decimal-seed"></script>
+<script src="../../../public-home.js"></script></body>
+</html>

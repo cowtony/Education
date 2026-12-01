@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Activation Functions · ML Visualization</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../atlas.css?v=20261029-attention-projections">
+  <link rel="stylesheet" href="../../function-fit.css?v=20261118-activation-functions">
+</head>
+<body class="function-fit-page">
+  <header class="appbar">
+    <div class="model-switcher"><a class="model-brand" href="../backprop/index.html" aria-label="ML Visualization"><span class="mark" aria-hidden="true"></span><span class="wordmark">ML Visualization</span></a><select id="model-navigation" aria-label="Select model"></select></div>
+    <label class="fit-choice fit-activation-choice">Activation <select id="fit-activation" aria-label="Hidden activation"><option value="relu">ReLU</option><option value="sigmoid">Sigmoid</option><option value="hardsigmoid">Hard Sigmoid</option></select></label>
+    <label class="fit-choice">Units <select id="fit-count" aria-label="Hidden unit count"><option>2</option><option>3</option><option selected>4</option></select></label>
+    <button id="fit-reset">Reset example</button>
+    <details class="fit-options"><summary>More examples</summary><div class="fit-options-panel">
+      <label class="fit-choice">Target <select id="fit-target" aria-label="Target function"><option value="bump">Smooth curve: 2 exp(−x²/2)</option><option value="trapezoid">Exact trapezoid</option><option value="tent">Triangle: max(0, 2 − |x|)</option><option value="sine">sin(x)</option><option value="quadratic">x² / 3 − 1</option><option value="wave">sin(1.5x) + x / 4</option></select></label>
+      <button id="fit-refit">Fit output weights</button>
+    </div></details>
+    <button id="source-toggle">Scope / source</button>
+  </header>
+  <main id="function-fit-demo">
+    <section class="fit-titlebar"><div><h1>Four ReLUs. Add their curves.</h1><span id="fit-network-shape"></span><span id="fit-activation-formula"></span></div><span class="fit-method" id="fit-method"></span></section>
+    <section class="fit-top">
+      <article class="fit-result" aria-labelledby="fit-result-title">
+        <div class="fit-result-heading"><h2 id="fit-result-title">Their sum → an approximation of the curve</h2><div class="fit-legend"><span class="fit-target-key" id="fit-target-legend">Target curve</span><span class="fit-sum-key" id="fit-sum-legend">Sum</span><label><input id="fit-show-terms" type="checkbox">Overlay terms</label></div></div>
+        <p id="fit-target-formula" class="fit-target-formula"></p>
+        <p id="fit-output-formula" class="fit-formula"></p>
+        <svg id="fit-result-plot" role="img" aria-label="Target function and sum of hidden-unit contributions"></svg>
+        <div class="fit-sum-controls"><label for="fit-terms">Add terms <output id="fit-terms-value"></output></label><input id="fit-terms" type="range" min="0" max="4" step="1" value="4"><span class="fit-error-label">Curve MSE <strong id="fit-mse"></strong></span></div>
+        <p id="fit-point-sum" class="fit-point-sum"></p>
+        <p id="fit-comparison" class="fit-comparison"></p>
+      </article>
+      <aside class="fit-editor" id="fit-editor-panel" aria-label="Edit the selected hidden unit" hidden>
+        <button id="fit-close-editor" aria-label="Close parameter editor">×</button>
+        <h2 id="fit-selected-title">Unit 1</h2><p id="fit-unit-formula" class="fit-formula"></p>
+        <label for="fit-w"><span>Input weight w<sub>i</sub></span><output id="fit-w-value"></output></label><input id="fit-w" type="range" min="-5" max="5" step="0.01">
+        <label for="fit-b"><span>Hidden bias b<sub>i</sub></span><output id="fit-b-value"></output></label><input id="fit-b" type="range" min="-7" max="7" step="0.01">
+        <label for="fit-v"><span>Output weight v<sub>i</sub></span><output id="fit-v-value"></output></label><input id="fit-v" type="range" min="-8" max="8" step="0.01">
+        <label for="fit-bias"><span>Output bias b<sub>o</sub></span><output id="fit-bias-value"></output></label><input id="fit-bias" type="range" min="-10" max="10" step="0.01">
+        <div class="fit-readout"><span id="fit-point-input"></span><dl><dt>Bias b<sub>o</sub></dt><dd id="fit-point-bias"></dd><dt>Included terms Σ v<sub>i</sub>h<sub>i</sub></dt><dd id="fit-point-terms"></dd><dt>Network output ŷ</dt><dd id="fit-point-output"></dd><dt>Target f(x)</dt><dd id="fit-point-target"></dd></dl></div>
+        <p class="fit-editor-hint">Editing changes the chosen parameter only. No automatic refit.</p>
+      </aside>
+    </section>
+    <section class="fit-hidden" aria-labelledby="fit-hidden-title">
+      <div class="fit-hidden-heading"><h2 id="fit-hidden-title">Add these complete functions, at the same x</h2><label><input id="fit-show-raw" type="checkbox">Also show unweighted activation</label></div>
+      <p class="fit-hidden-hint">Solid color: the actual term added to the sum. Click a graph to edit its parameters.</p>
+      <div id="fit-units" class="fit-unit-grid"></div>
+    </section>
+    <section class="fit-input" aria-label="Shared scalar input"><strong>One shared input x</strong><input id="fit-x" type="range" min="-3" max="3" value="1" step="0.01" aria-label="Probe input x"><output id="fit-x-value"></output><span>Moves the probe, not the parameters.</span></section>
+    <p class="sr-only" id="fit-status" role="status" aria-live="polite"></p><p id="fit-error" role="alert" hidden></p>
+  </main>
+  <dialog id="source-dialog" aria-labelledby="fit-scope-title">
+    <div class="panel-title"><h2 id="fit-scope-title">Activation functions: what is actually computed?</h2><button id="close-source" aria-label="Close scope">×</button></div>
+    <p>This synthetic scalar regression network is 1 → N → 1: h<sub>i</sub>(x) = φ(w<sub>i</sub>x + b<sub>i</sub>), then ŷ(x) = b<sub>o</sub> + Σ v<sub>i</sub>h<sub>i</sub>(x). All units use the same selected activation type. Different input weights and biases give different curves; output weights scale, flip and combine them. There is no output activation or input-to-output skip connection.</p>
+    <p><strong>Default example: approximate a smooth curve, not an exact match.</strong> The dashed target is f(x)=2 exp(−x²/2). Four terms have hidden biases [2.5,0.5,−0.5,−2.5], input weights all 1, output weights [1,−1,−1,1] and output bias zero. Their sum is a trapezoid-shaped, piecewise-linear approximation. Coefficients are chosen for clear arithmetic, not trained or fitted. At x=1, 3.5+(−1.5)+(−0.5)+0=1.5 while the target is approximately 1.213061. Optional Fit output weights fits only the readout.</p>
+    <p>The optional exact target is max(0,min(2,2.5−|x|)), which all four original terms reproduce. Choosing fewer terms omits later contributions. Every term plot spans [−3,3], not the infinite real axis. Negative output weights flip nonnegative ReLUs below zero.</p>
+    <p>N is 2, 3 or 4, with 4 selected initially. The main formula uses a summation with the actual included-term upper limit; each card still shows its full parameterized term. All term plots share domain and y-scale. Plus signs between plots mean adding values at the same x, not function composition.</p>
+    <p><strong>Fit output weights is not full neural-network training.</strong> Hidden input weights w<sub>i</sub> and biases b<sub>i</sub> are initialized at evenly spaced positions, then held fixed. The browser solves a small ridge least-squares problem for v<sub>i</sub> and b<sub>o</sub> on 121 equally spaced samples: minimize Σ(ŷ(x) − f(x))² + 0.0001 Σ v<sub>i</sub>². Output bias is not penalized. A stable QR solver runs locally; an independent Python Cholesky reference verifies it. No optimizer or backward pass is simulated.</p>
+    <p>The Activation menu selects ReLU, Sigmoid or Hard Sigmoid for every unit. ReLU(z)=max(0,z); Sigmoid(z)=1/(1+exp(−z)); this demo defines Hard Sigmoid(z)=clamp(z/6+0.5,0,1), zero below −3, linear between −3 and 3, and one above 3. ReLU knots are −3+6i/N except the chosen presets at −2.5,−0.5,0.5,2.5. Sigmoid and Hard Sigmoid use input weights 2 and centers −3+6(i+0.5)/N. More examples changes the target. Reset restores chosen coefficients for the smooth-curve and exact-trapezoid ReLU presets; other choices reset and fit output weights.</p>
+    <p>Editing one slider changes exactly that parameter, with no automatic refit. Fit output weights preserves all current w<sub>i</sub>/b<sub>i</sub> and replaces only output weights/bias. Moving x only probes an existing function. Add terms starts with output bias and adds terms in visible order. With fewer terms, the partial sum is orange and the full current network remains faint green. Excluded curves stay visible so their functions can still be studied. This is construction of a sum, not training over time.</p>
+    <p>Curve MSE is measured on a separate dense 601-point evaluation grid including both domain endpoints. It is the mean squared error of the displayed partial/full sum, without the ridge penalty; it is not a held-out dataset generalization claim. More units here can improve a fit, but arbitrary manually edited parameters do not guarantee better accuracy. All computation uses full precision; displayed decimals are rounded.</p>
+    <p>ReLU and Hard Sigmoid sums are piecewise linear; Sigmoid sums are smooth. Hard Sigmoid saturates at both ends. This finite one-dimensional demo does not prove a universal-approximation theorem or guarantee exact approximation of every function.</p>
+    <p><a href="reference.py">Independent Python reference and fixture contract</a><br><a href="example-data.js">Generated configuration and expected fits</a><br><a href="../../function-fit-math.js">Browser numerical implementation</a><br><a href="https://cs231n.github.io/neural-networks-1/#power" target="_blank" rel="noopener noreferrer">Stanford CS231n: nonlinearities and representational power</a></p>
+  </dialog>
+  <script src="example-data.js?v=20261118-activation-functions"></script>
+  <script src="../../math-text.js?v=20261112-function-fit"></script>
+  <script src="../../lesson-number.js?v=20261028-decimal-seed"></script>
+  <script src="../../catalog.js?v=20261118-activation-functions"></script>
+  <script src="../../navigation.js?v=20261029-attention"></script>
+  <script src="../../function-fit-math.js?v=20261118-activation-functions"></script>
+  <script src="../../function-plot.js?v=20261113-three-curves"></script>
+  <script src="../../function-fit.js?v=20261118-activation-functions"></script>
+<script src="../../../public-home.js"></script></body>
+</html>

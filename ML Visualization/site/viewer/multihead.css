@@ -1,0 +1,31 @@
+.mha-vector-title { font: 600 15px var(--sans); fill: #345349; }
+.attention-frame.head-0 { fill: #eef6f4; stroke: #73a397; }
+.attention-frame.head-1 { fill: #fbf1e9; stroke: #c0916d; }
+.attention-frame.concat { fill: #f8f8f4; stroke: #a8b1a4; }
+.attention-frame.mha-operation { fill: #fffefaca; stroke: #afbbb1; }
+.attention-matrix.head-0 { --tint: #d6ede7; --tone: #408576; }
+.attention-matrix.head-1 { --tint: #f4dfcb; --tone: #aa744a; }
+.mha-head-label { font: 600 11px var(--sans); }
+.mha-head-label.head-0 { fill: #408576; }
+.mha-head-label.head-1 { fill: #aa744a; }
+.mha-projected-label { font: 10px var(--mono); fill: #587263; }
+.mha-projected-label.query { fill: #b55d52; }
+.mha-projected-label.key { fill: #678b45; }
+.mha-projected-label.value { fill: #467ca7; }
+.mha-routes .lesson-edge[data-role="Q"] { stroke: #b55d52; }
+.mha-routes .lesson-edge[data-role="K"] { stroke: #678b45; }
+.mha-routes .lesson-edge[data-role="V"] { stroke: #467ca7; }
+.mha-routes .lesson-arrow[data-role="Q"] { fill: #b55d52; }
+.mha-routes .lesson-arrow[data-role="K"] { fill: #678b45; }
+.mha-routes .lesson-arrow[data-role="V"] { fill: #467ca7; }
+.mha-routes .lesson-edge.context[data-head="0"],.mha-routes .lesson-edge.concat[data-head="0"] { stroke: #408576; }
+.mha-routes .lesson-edge.context[data-head="1"],.mha-routes .lesson-edge.concat[data-head="1"] { stroke: #aa744a; }
+.mha-routes .lesson-arrow.context[data-head="0"],.mha-routes .lesson-arrow.concat[data-head="0"] { fill: #408576; }
+.mha-routes .lesson-arrow.context[data-head="1"],.mha-routes .lesson-arrow.concat[data-head="1"] { fill: #aa744a; }
+.mha-routes .lesson-edge.output,.mha-routes .lesson-edge.output-input { stroke: #a07948; stroke-width: 1.8; }
+.mha-routes .lesson-arrow.output,.mha-routes .lesson-arrow.output-input { fill: #a07948; }
+.mha-use-port { fill: #718579; stroke: #fffefa; stroke-width: 1; pointer-events: none; }
+.mha-attention-summary { cursor: pointer; }
+.multihead-diagram .attention-stage.head-0,.multihead-diagram .attention-stage.head-1 { cursor: pointer; }
+.multihead-diagram .attention-frame.active-query { stroke-width: 2.4; }
+.multihead-diagram .attention-vector { --tint: transparent; }

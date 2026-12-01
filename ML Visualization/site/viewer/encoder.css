@@ -1,0 +1,22 @@
+.encoder-title { font: 600 16px var(--sans); fill: #345349; }
+.encoder-add-title { font: 600 12px var(--sans); fill: #426554; }
+.encoder-note { font: 11px var(--sans); fill: #657b6b; }
+.encoder-equation { font: 14px var(--mono); fill: #426554; }
+.encoder-residual-label { font: 12px var(--sans); fill: #a17942; }
+.encoder-diagram .attention-frame.module { fill: #f5f8f1; stroke: #9eb6a3; }
+.encoder-diagram .attention-frame.normalization { fill: #eef3f8; stroke: #86a6ba; }
+.encoder-diagram .attention-frame.residual { fill: #fcf3e5; stroke: #c7a16a; }
+.encoder-diagram .attention-matrix.parameter { --tint: #f4e2bf; --tone: #a48643; }
+.encoder-diagram .attention-matrix.residual { --tint: #f4e2bf; --tone: #a48643; }
+.encoder-diagram .attention-matrix.embedding { --tint: #dcebf8; --tone: #4d82a5; }
+.encoder-diagram .attention-matrix.position { --tint: #f7e3c6; --tone: #b08948; }
+.encoder-routes .lesson-edge.main { stroke: #6d9380; stroke-width: 1.8; }
+.encoder-routes .lesson-arrow.main { fill: #6d9380; }
+.encoder-routes .lesson-edge.residual { stroke: #b2874e; stroke-width: 2; }
+.encoder-routes .lesson-arrow.residual { fill: #b2874e; }
+.encoder-token-choice rect { fill: #f7faf5; stroke: #b4c8b7; }
+.encoder-token-choice[aria-pressed="true"] rect { fill: #e0efe3; stroke: #56816a; stroke-width: 2; }
+.encoder-token-choice { cursor: pointer; }
+.encoder-diagram .attention-stage-toggle { cursor: pointer; }
+.encoder-diagram .activation-mini-axis { stroke: #a8b5aa; stroke-width: 1; }
+.encoder-diagram .activation-mini-curve { stroke: #507c63; stroke-width: 1.8; }

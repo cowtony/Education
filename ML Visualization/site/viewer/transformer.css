@@ -1,0 +1,23 @@
+.transformer-title { font: 600 15px var(--sans); fill: #345349; }
+.transformer-note { font: 11px var(--sans); fill: #5e7468; }
+.transformer-equation { font: 13px var(--mono); fill: #416455; }
+.transformer-memory-label { font: 600 13px var(--sans); fill: #467a8d; }
+.transformer-query-label { font: 11px var(--sans); fill: #b55d52; }
+.transformer-tower-label { font: 600 12px var(--sans); fill: #657b6b; letter-spacing: 1.4px; }
+.transformer-diagram .attention-frame.encoder { fill: #eff6f2; stroke: #91b6a5; }
+.transformer-diagram .attention-frame.decoder { fill: #f1f5f9; stroke: #9ab1c2; }
+.transformer-diagram .attention-matrix.encoder,.transformer-diagram .attention-matrix.decoder { --tint: #dcebe4; --tone: #6a9781; }
+.transformer-diagram .attention-matrix.parameter { --tint: #f4e2bf; --tone: #a48643; }
+.transformer-diagram .attention-matrix.residual { --tint: #f4e2bf; --tone: #a48643; }
+.transformer-diagram .attention-matrix.embedding { --tint: #dcebf8; --tone: #4d82a5; }
+.transformer-diagram .attention-matrix.position { --tint: #f7e3c6; --tone: #b08948; }
+.transformer-routes .lesson-edge.main { stroke: #779a89; stroke-width: 1.8; }
+.transformer-routes .lesson-arrow.main { fill: #779a89; }
+.transformer-routes .lesson-edge.residual { stroke: #b28b50; stroke-width: 1.6; }
+.transformer-routes .lesson-arrow.residual { fill: #b28b50; }
+.transformer-routes .lesson-edge.memory { stroke: #467a8d; stroke-width: 2.4; }
+.transformer-routes .lesson-arrow.memory { fill: #467a8d; }
+.transformer-diagram .attention-cell.transformer-blocked { fill: #e3e5e3; stroke: #9ea7a2; }
+.transformer-masked-value { font: 10px var(--mono); fill: #6c7871; }
+.transformer-diagram .activation-mini-axis { stroke: #a8b5aa; stroke-width: 1; }
+.transformer-diagram .activation-mini-curve { stroke: #507c63; stroke-width: 1.8; }

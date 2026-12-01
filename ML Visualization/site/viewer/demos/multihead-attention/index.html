@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multi-Head Self-Attention · ML Visualization</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../atlas.css?v=20261029-multihead">
+  <link rel="stylesheet" href="../../attention.css?v=20261112-attention-roles">
+  <link rel="stylesheet" href="../../multihead.css?v=20261029-multihead">
+</head>
+<body class="attention-page">
+  <header class="appbar">
+    <div class="model-switcher"><a class="model-brand" href="../self-attention/index.html" aria-label="ML Visualization"><span class="mark" aria-hidden="true"></span><span class="wordmark">ML Visualization</span></a><select id="model-navigation" aria-label="Select model"></select></div>
+    <label class="query-control">Highlight <select id="query-choice" aria-label="Highlight token position"></select></label>
+    <button id="clear-source" hidden>Clear highlight</button>
+    <div class="attention-tools"><button id="attention-export">Export SVG</button><button id="source-toggle">Scope / source</button></div>
+  </header>
+  <main>
+    <div class="attention-intro"><h1>Multi-Head Self-Attention · Parallel reads, one output per token</h1><span id="attention-dimensions"></span></div>
+    <section class="attention-canvas" aria-label="Two independent attention heads concatenate by token position and share an output projection">
+      <svg id="attention-graph" role="group" aria-label="Multi-head self-attention. Read bottom to top." tabindex="0"></svg>
+      <div class="viewport-controls"><button id="attention-fit">Fit all</button><button id="attention-minus" aria-label="Zoom out">−</button><span id="attention-zoom">100%</span><button id="attention-plus" aria-label="Zoom in">+</button></div>
+    </section>
+    <p class="attention-footer">Two heads ≠ two tokens. For each position: Head 1 [2,1] ⊕ Head 2 [2,1] → [4,1] → Wₒ → [4,1].</p>
+    <p class="sr-only" id="attention-status" role="status" aria-live="polite"></p>
+    <p id="attention-error" role="alert" hidden></p>
+  </main>
+  <dialog id="source-dialog" aria-labelledby="attention-scope-title">
+    <div class="panel-title"><h2 id="attention-scope-title">Two heads, not two sequences</h2><button id="close-source" aria-label="Close scope">×</button></div>
+    <p><strong>One input sequence, shown once.</strong> “the cat sat” gives three x columns of width 4. All three inputs feed both heads. This synthetic fixture uses its own declared embeddings and isolates head composition; the separate Attention input-formation examples include positions explicitly.</p>
+    <p><strong>Independent parameters, same mechanism.</strong> Head 1 and Head 2 each have their own W<sub>Q</sub>, W<sub>K</sub> and W<sub>V</sub>, all [2,4]. The six matrices are independent identities; each matrix is reused across the three positions. Each head computes Q/K/V [2,3], its own source-normalized attention weights, and three context columns [2,1].</p>
+    <p>Open either head to see Kᵀq / √2 → Softmax and Vα for the highlighted query position. Both heads' details can stay open. Changing the highlighted token updates those representative calculations, not the fixed parameters or other outputs. No head is assigned an invented learned role such as “syntax” or “meaning”.</p>
+    <p><strong>Concatenate across heads, not across tokens.</strong> For position j, z<sub>j</sub> = c<sub>1,j</sub> ⊕ c<sub>2,j</sub> [4,1]. In this column-vector convention, the two Head 1 entries come first, followed by the two Head 2 entries. This is concatenation on the representation axis, not averaging and not combining context vectors from different word positions.</p>
+    <p><strong>One output projection.</strong> y<sub>j</sub> = W<sub>O</sub>z<sub>j</sub>. W<sub>O</sub> [4,4] appears once and is reused separately at every position. It mixes the head dimensions, not the token axis. Its fixed teaching values are deliberately not an identity matrix, so it visibly changes the concatenated vector. Open W<sub>O</sub> for aligned matrix multiplication and actual values.</p>
+    <p><strong>Two heads, three outputs.</strong> Each head has its own attention matrix A [3,3], whose columns each sum to 1. C for one head is [2,3]. Stacking the two head outputs gives Z [4,3], and Y = W<sub>O</sub>Z is [4,3]. Batch is omitted. The width relation in this fixture is d<sub>model</sub> = 4, head width = 2, and 2 heads × 2 dimensions = 4.</p>
+    <p>This is unmasked self-attention: each position reads all three positions, including itself and later words. There is no positional encoding, bias, dropout, residual, normalization, feed-forward block or loss in this head-composition fixture. <a href="../self-attention/index.html">Inspect embedding and positional encoding using the Self-Attention input group's corner +</a>, or <a href="../transformer/index.html">continue to Transformer: Encoder + Decoder</a>.</p>
+    <p>Every value is reproducible from the executable Python fixture. Browser projection, attention, concatenation and output values are checked against that reference. Displayed values are rounded to three decimals; calculations retain full precision.</p>
+    <p><a href="../self-attention/index.html">Compare single-head Self-Attention</a><br><a href="reference.py">Executable Python reference and fixed data</a><br><a href="example-data.js">Generated fixture and reference values</a><br><a href="../../multihead-math.js">Browser calculation</a></p>
+  </dialog>
+  <script src="example-data.js?v=20261029-multihead"></script>
+  <script src="../../vendor/d3.min.js"></script>
+  <script src="../../math-text.js?v=20261029-position"></script>
+  <script src="../../tensor-glyph.js?v=20261029-multihead"></script>
+  <script src="../../lesson-svg.js?v=20261029-multihead"></script>
+  <script src="../../catalog.js?v=20261030-transformer"></script>
+  <script src="../../navigation.js?v=20261029-multihead"></script>
+  <script src="../../attention-math.js?v=20261030-transformer"></script>
+  <script src="../../multihead-math.js?v=20261030-transformer"></script>
+  <script src="../../multihead-glyph.js?v=20261029-multihead"></script>
+  <script src="../../attention.js?v=20261112-attention-roles"></script>
+<script src="../../../public-home.js"></script></body>
+</html>

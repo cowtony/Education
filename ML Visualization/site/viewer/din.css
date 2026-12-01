@@ -1,0 +1,43 @@
+#din-graph { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#din-graph:active { cursor: grabbing; }
+.din-page .attention-canvas { background-image: radial-gradient(#bdd0bf90 .8px,transparent .8px),radial-gradient(ellipse at 55% 45%,#edf4ef,#faf7f0); }
+.din-title { font: 600 16px var(--sans); fill: #294d43; }
+.din-note { font: 12px var(--sans); fill: #63776b; }
+.din-equation { font: 14px var(--mono); fill: #345e50; }
+.din-item { font: 600 13px var(--sans); fill: #426554; }
+.din-route-note { font: 12px var(--sans); fill: #467ca7; }
+.din-candidate-note { font: 12px var(--sans); fill: #b55d52; }
+.din-candidate-name { font: 600 17px var(--sans); fill: #a45249; }
+.din-prediction { font: 600 20px Georgia, serif; fill: #9a623e; }
+.din-weight-label { font: 14px var(--mono); fill: #2e7a70; }
+.din-page .attention-frame.weights { fill: #eff7f2; stroke: #94b9ae; }
+.din-page .attention-frame.candidate { fill: #fcf0ec; stroke: #d7ada5; }
+.din-page .attention-frame.parameter { fill: #f9f4e9; stroke: #c4b184; }
+.din-page .attention-matrix.weights { --tint: #dceee8; --tone: #398979; }
+.din-page .attention-matrix.parameter { --tint: #f2e6cd; --tone: #a4854d; }
+.din-bar-track { fill: #dce9e3; }
+.din-bar { fill: #589c86; }
+.din-weight,.din-behavior { cursor: pointer; outline: none; }
+.din-weight.selected .din-bar,.din-weight:focus-visible .din-bar { fill: #216d5d; }
+.din-behavior.selected .attention-cell,.din-behavior:focus-visible .attention-cell { stroke-opacity: 1; stroke-width: 2; }
+.din-weight.selected .din-item { fill: #216d5d; text-decoration: underline; text-underline-offset: 3px; }
+.din-routes { pointer-events: none; }
+.din-routes .lesson-edge { stroke-width: 1.8; }
+.din-routes .lesson-edge.history,.din-routes .lesson-edge.history-value { stroke: #467ca7; }
+.din-routes .lesson-arrow.history,.din-routes .lesson-arrow.history-value { fill: #467ca7; }
+.din-routes .lesson-edge.candidate,.din-routes .lesson-edge.candidate-bypass { stroke: #b55d52; }
+.din-routes .lesson-arrow.candidate,.din-routes .lesson-arrow.candidate-bypass { fill: #b55d52; }
+.din-routes .lesson-edge.weight { stroke: #398979; stroke-width: 2.2; }
+.din-routes .lesson-arrow.weight { fill: #398979; }
+.din-routes .lesson-edge.interest { stroke: #a77546; stroke-width: 2; }
+.din-routes .lesson-arrow.interest { fill: #a77546; }
+.din-routes .lesson-edge.lookup { stroke: #a4854d; stroke-width: 1.2; }
+.din-routes .lesson-arrow.lookup { fill: #a4854d; }
+.din-page .activation-mini-axis { stroke: #9aac9d; stroke-width: 1; }
+.din-page .activation-mini-curve { stroke: #4d7e65; stroke-width: 2; }
+.din-page .activation-mini-label { font: 11px var(--sans); fill: #416455; }
+.din-page #source-dialog { max-width: min(720px,calc(100vw - 24px)); }
+@media(max-width: 600px) {
+  .din-page .query-control select { max-width: 135px; }
+  .din-page .attention-intro span { font-size: 10px; }
+}

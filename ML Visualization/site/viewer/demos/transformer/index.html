@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transformer · ML Visualization</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../atlas.css?v=20261030-transformer">
+  <link rel="stylesheet" href="../../attention.css?v=20261112-attention-roles">
+  <link rel="stylesheet" href="../../transformer.css?v=20261030-transformer">
+</head>
+<body class="attention-page">
+  <header class="appbar">
+    <div class="model-switcher"><a class="model-brand" href="../multihead-attention/index.html" aria-label="ML Visualization"><span class="mark" aria-hidden="true"></span><span class="wordmark">ML Visualization</span></a><select id="model-navigation" aria-label="Select model"></select></div>
+    <label class="query-control">Inspect <select id="query-choice" aria-label="Inspect decoder token position"></select></label>
+    <button id="clear-source" hidden>Clear highlight</button>
+    <div class="attention-tools"><button id="attention-export">Export SVG</button><button id="source-toggle">Scope / source</button></div>
+  </header>
+  <main>
+    <div class="attention-intro"><h1>Transformer · Encoder + Decoder</h1><span id="attention-dimensions"></span></div>
+    <section class="attention-canvas" aria-label="Source Encoder and causal Decoder, Cross-Attention memory routing and vocabulary output">
+      <svg id="attention-graph" role="group" aria-label="Encoder-decoder Transformer. Read bottom to top." tabindex="0"></svg>
+      <div class="viewport-controls"><button id="attention-fit">Fit all</button><button id="attention-minus" aria-label="Zoom out">−</button><span id="attention-zoom">100%</span><button id="attention-plus" aria-label="Zoom in">+</button></div>
+    </section>
+    <p class="attention-footer">Encoder M → Cross-Attention K/V. Decoder H₁ → Q. Future target keys are masked; source keys remain visible. Fixed toy prefix, no training.</p>
+    <p class="sr-only" id="attention-status" role="status" aria-live="polite"></p>
+    <p id="attention-error" role="alert" hidden></p>
+  </main>
+  <dialog id="source-dialog" aria-labelledby="attention-scope-title">
+    <div class="panel-title"><h2 id="attention-scope-title">One complete encoder-decoder forward path</h2><button id="close-source" aria-label="Close scope">×</button></div>
+    <p><strong>One encoder layer and one decoder layer.</strong> The left tower retains the previous Post-Norm encoder. The right adds Masked Self-Attention, Cross-Attention and FFN, each followed by its own residual addition and LayerNorm. This is a small, complete forward-path fixture, not a trained translator, a six-layer reproduction, or a decoder-only model.</p>
+    <p><strong>Source input.</strong> “cat sees cat” supplies three token IDs and embedding columns. Source positions [0,1,2] are added once before the Encoder, which produces memory M [4,3]. Its unmasked self-attention can read every source position.</p>
+    <p><strong>Known target prefix, shifted by one token.</strong> The toy Decoder input is [&lt;BOS&gt;, a, cat] at target positions [0,1,2]. Position 0 predicts a distribution after BOS; position 1 predicts after “a”; position 2 predicts after “cat”. The current input token is allowed, because the output predicts the following token. No target label, loss, token sampling or generated continuation is added here.</p>
+    <p><strong>Causal mask before Softmax.</strong> At query position j, key positions i &gt; j are forbidden. Their scores are treated as −∞ before normalization, giving exactly zero probability and contribution. Do not set their weight to zero after an unmasked Softmax without renormalizing. The mask table uses key rows and query columns, so its allowed region is upper-triangular in this column convention. A row-query convention would draw the familiar lower triangle.</p>
+    <p><strong>Cross-Attention answers the X′ question.</strong> H<sub>1</sub>, the Decoder's hidden state after masked self-attention and Add/Norm 1, supplies Queries. The Encoder's final M supplies Keys and Values. No fresh raw-embedding lookup or positional addition occurs at this connection. Source and target positions were added separately upstream, each starting at 0. The causal target mask applies to Decoder self-attention only, not to this all-source read.</p>
+    <p><strong>Exact Post-Norm residuals.</strong> Encoder: Add/Norm 1 uses X + SelfAttention(X); Add/Norm 2 uses encoder H + FFN(H). Decoder: Add/Norm 1 uses T + MaskedAttention(T); Add/Norm 2 uses H<sub>1</sub> + CrossAttention(H<sub>1</sub>,M); Add/Norm 3 uses H<sub>2</sub> + FFN(H<sub>2</sub>). The bypass wires identify those exact states, not one generic original input.</p>
+    <p><strong>Independent parameters.</strong> Each attention sublayer has two independent heads, six Q/K/V matrices [2,4], and W<sub>O</sub> [4,4]. Encoder, decoder self-attention and decoder cross-attention are separate parameter sets. Their shapes repeat, not their identities. Each set is reused across positions. Each FFN has its own W<sub>1</sub> [8,4], W<sub>2</sub> [4,8], b<sub>1</sub> [8,1] and b<sub>2</sub> [4,1]. LayerNorm γ/β are independent per sublayer and shared across its token columns.</p>
+    <p><strong>Output is a vocabulary distribution.</strong> Decoder Y [4,3] is projected by W<sub>vocab</sub> [5,4] and bias [5,1] to logits [5,3]. A separate Softmax over each vocabulary column gives P(next token) [5,3]. The synthetic output vocabulary is [a, cat, sees, dog, &lt;EOS&gt;]. It is not the input tokenizer's ID order. Attention Softmax normalizes source keys; output Softmax normalizes vocabulary entries.</p>
+    <p><strong>Inspect, not execute a training job.</strong> Modules expand in place; peers stay open. The chosen target index changes representative numeric slices only. Encoder details use the same numeric source-column index for inspection; this is not an attention-alignment assumption. All source positions remain available to each Cross-Attention query. Values are fixed and independently checked against Python.</p>
+    <p>The original encoder fixture remains the numerical reference for the left tower. The input recipe is addition-only, without embedding scaling, and dropout is disabled. Batch, padding masks, extra layers, Pre-Norm variants, tied output/embedding parameters, loss, backward, optimizer and autoregressive sampling/cache are outside this page.</p>
+    <p><a href="reference.py">Executable Python reference and parameters</a><br><a href="example-data.js">Generated inputs and all intermediate results</a><br><a href="../../transformer-math.js">Browser computation</a><br><a href="../attention/index.html">Cross-Attention and input provenance</a><br><a href="../self-attention/index.html">Self-Attention and positional encoding</a><br><a href="../multihead-attention/index.html">Multi-head concatenation and W<sub>O</sub></a></p>
+  </dialog>
+  <script src="example-data.js?v=20261030-transformer"></script>
+  <script src="../../vendor/d3.min.js"></script>
+  <script src="../../math-text.js?v=20261030-transformer"></script>
+  <script src="../../tensor-glyph.js?v=20261030-transformer"></script>
+  <script src="../../lesson-svg.js?v=20261030-transformer"></script>
+  <script src="../../activation-glyph.js?v=20261030-transformer"></script>
+  <script src="../../catalog.js?v=20261030-transformer"></script>
+  <script src="../../navigation.js?v=20261030-transformer"></script>
+  <script src="../../attention-math.js?v=20261030-transformer"></script>
+  <script src="../../multihead-math.js?v=20261030-transformer"></script>
+  <script src="../../encoder-math.js?v=20261030-transformer"></script>
+  <script src="../../transformer-math.js?v=20261030-transformer"></script>
+  <script src="../../transformer-glyph.js?v=20261030-transformer"></script>
+  <script src="../../attention.js?v=20261112-attention-roles"></script>
+<script src="../../../public-home.js"></script></body>
+</html>

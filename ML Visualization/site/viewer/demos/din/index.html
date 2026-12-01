@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DIN · ML Visualization</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../atlas.css?v=20261029-attention-projections">
+  <link rel="stylesheet" href="../../attention.css?v=20261112-attention-roles">
+  <link rel="stylesheet" href="../../din.css?v=20261106-din">
+</head>
+<body class="attention-page din-page">
+  <header class="appbar">
+    <div class="model-switcher"><a class="model-brand" href="../attention/index.html" aria-label="ML Visualization"><span class="mark" aria-hidden="true"></span><span class="wordmark">ML Visualization</span></a><select id="model-navigation" aria-label="Select model"></select></div>
+    <label class="query-control">Candidate <select id="candidate-choice" aria-label="Choose candidate item"></select></label>
+    <div class="attention-tools"><button id="din-export">Export SVG</button><button id="source-toggle">Scope / source</button></div>
+  </header>
+  <main>
+    <div class="attention-intro"><h1>DIN · Candidate-conditioned interests</h1><span>Same history · Shared matching network · Untrained toy parameters</span></div>
+    <section class="attention-canvas" aria-label="Deep Interest Network forward pass">
+      <svg id="din-graph" role="group" aria-label="Read bottom to top. Candidate and history produce unnormalized weights, then an interest vector and a CTR prediction." tabindex="0"></svg>
+      <div class="viewport-controls"><button id="din-fit">Fit all</button><button id="din-minus" aria-label="Zoom out">−</button><span id="din-zoom">100%</span><button id="din-plus" aria-label="Zoom in">+</button></div>
+    </section>
+    <p class="attention-footer">Switch the candidate to recompute its interests. Click a block to expand; its title / − collapses it. Other details stay open.</p>
+    <p class="sr-only" id="din-status" role="status" aria-live="polite"></p>
+    <p id="din-error" role="alert" hidden></p>
+  </main>
+  <dialog id="source-dialog" aria-labelledby="din-scope-title">
+    <div class="panel-title"><h2 id="din-scope-title">DIN: scope and numerical contract</h2><button id="close-source" aria-label="Close scope">×</button></div>
+    <p><strong>Deep Interest Network</strong> models a user's interests with respect to the current candidate item. The same history can yield a different interest vector for another candidate. This page follows that central idea, not the paper's full production model.</p>
+    <p><strong>All values are synthetic and untrained.</strong> Six declared item IDs index one shared embedding table E [6,2]. History H [2,4] has one embedding per column; the candidate q [2,1] is another lookup from E. The two coordinates have no claimed real-world meaning. The fixture is hand-set to make the candidate change visible; this is not evidence of learned relevance or real click probabilities.</p>
+    <p>The shared local activation unit receives r<sub>i</sub> = [q; h<sub>i</sub>; q − h<sub>i</sub>; q ⊙ h<sub>i</sub>] [8,1]. Its declared 8 → 2 → 1 network uses W<sub>1</sub>, b<sub>1</sub>, PReLU with fixed slope 0.1, then W<sub>2</sub>, b<sub>2</sub>. Every behavior uses the same parameters; there is no separate network per item. The concatenation recipe is a common DIN implementation recipe, not a claim that the paper fixes these exact eight features or widths.</p>
+    <p><strong>No weight Softmax.</strong> DIN's paper (§4.3, equation 3) explicitly drops Softmax normalization. Here a<sub>i</sub> is the matching network's scalar output, not a probability: u(q) = Σ<sub>i</sub> a<sub>i</sub>(q,h<sub>i</sub>) h<sub>i</sub> [2,1]. The weights need not sum to one and the linear output can in general be negative. They happen to be positive for this fixture. No √d scaling is declared here. Some implementations, including the linked author's example, use a normalized variant; do not silently equate that variant with the paper's unnormalized pooling.</p>
+    <p>The prediction input is [u(q); q] [4,1]. A separate 4 → 3 → 1 MLP uses ReLU, produces scalar logit z, and Sigmoid produces the toy p(click). Interest weights and click probability are different quantities. Other user/context features, category concatenation, Dice, regularization, batching, padding, labels, loss, backward and optimization are omitted. No recurrent update, positional encoding, causal mask, Q/K/V projections or Transformer block is implied.</p>
+    <p>Switching the candidate changes only the chosen lookup and derived activations. It does not train, change the history or update E / matching / prediction parameters. Selecting a historical item inspects one use of the same local activation unit; all four weights still participate.</p>
+    <p><a href="https://arxiv.org/abs/1706.06978" target="_blank" rel="noopener noreferrer">DIN paper: Zhou et al., KDD 2018</a><br><a href="https://github.com/zhougr1993/DeepInterestNetwork/blob/master/din/model.py" target="_blank" rel="noopener noreferrer">Author's example: interaction concatenation and a normalized variant</a></p>
+    <p><a href="reference.py">Executable independent Python reference and declared parameters</a><br><a href="example-data.js">Generated fixture and expected results</a><br><a href="../../din-math.js">Browser forward computation</a></p>
+    <p>Learning route: <a href="../attention/index.html">Attention</a> → DIN (recommendation application) → <a href="../self-attention/index.html">Self-Attention</a> → Multi-Head Self-Attention → Transformer.</p>
+  </dialog>
+  <script src="example-data.js?v=20261106-din"></script>
+  <script src="../../vendor/d3.min.js"></script>
+  <script src="../../math-text.js?v=20261029-position"></script>
+  <script src="../../tensor-glyph.js?v=20261029-attention"></script>
+  <script src="../../lesson-svg.js?v=20261029-multihead"></script>
+  <script src="../../activation-glyph.js?v=20261028-derivative-operators"></script>
+  <script src="../../catalog.js?v=20261106-din"></script>
+  <script src="../../navigation.js?v=20261029-attention"></script>
+  <script src="../../din-math.js?v=20261106-din"></script>
+  <script src="../../din-glyph.js?v=20261106-din"></script>
+  <script src="../../din.js?v=20261106-din"></script>
+<script src="../../../public-home.js"></script></body>
+</html>

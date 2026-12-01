@@ -1,0 +1,22 @@
+#seq-graph { width:100%; height:100%; display:block; touch-action:none; cursor:grab; }
+.seq-frame { fill:#f3f6f5; stroke:#aebfc0; }
+.seq-embedding-frame { fill:#edf5ef; stroke:#aecabb; }
+.seq-step rect { fill:#eaf2f8; stroke:#88adbf; }
+.seq-output rect { fill:#fcf0e4; stroke:#d4ae8b; }
+.seq-title { font:600 18px var(--sans); fill:#294e46; }
+.seq-label { font:600 13px var(--sans); fill:#345b58; }
+.seq-note { font:11px var(--sans); fill:#5a726b; }
+.seq-shape { font:10px var(--mono); fill:#59766e; }
+.seq-word { font:600 13px var(--sans); fill:#326554; }
+.seq-parameter { fill:#faf3dc; stroke:#c8ad69; cursor:pointer; }
+.seq-toggle { cursor:pointer; }
+.seq-toggle:focus-visible { outline:2px solid #32816e; }
+.seq-tensor { --tint:#dcefe5; --tone:#32816e; }
+.seq-route { fill:none; stroke:#70928c; stroke-width:1.5; }
+.seq-route.context { stroke:#347c92; stroke-width:2.5; }
+.seq-route.feedback { stroke:#b47943; stroke-width:1.8; stroke-dasharray:6 4; }
+.seq-route.loss { stroke:#ba7850; stroke-dasharray:3 3; }
+.seq-arrow { fill:#70928c; }
+.seq-arrow.context { fill:#347c92; }
+.seq-arrow.feedback { fill:#b47943; }
+.seq-output text { fill:#8a5936; }

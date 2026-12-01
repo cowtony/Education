@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Attention · ML Visualization</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../atlas.css?v=20261029-attention-projections">
+  <link rel="stylesheet" href="../../attention.css?v=20261120-shared-ports">
+</head>
+<body class="attention-page">
+  <header class="appbar">
+    <div class="model-switcher"><a class="model-brand" href="../rnn/lstm/index.html" aria-label="ML Visualization"><span class="mark" aria-hidden="true"></span><span class="wordmark">ML Visualization</span></a><select id="model-navigation" aria-label="Select model"></select></div>
+    <label class="query-control">Highlight <select id="query-choice" aria-label="Highlight query"></select></label>
+    <button id="clear-source">Clear highlight</button>
+    <div class="attention-tools"><button id="attention-export">Export SVG</button><button id="source-toggle">Scope / source</button></div>
+  </header>
+  <main>
+    <div class="attention-intro"><h1>Cross-Attention · One context per query</h1><span id="attention-dimensions"></span><div class="attention-role-legend" aria-label="Attention roles"><span class="query">Q asks</span><span class="key">K matches</span><span class="value">V supplies content</span></div></div>
+    <section class="attention-canvas" aria-label="Attention from query and keys to a weighted value read">
+      <svg id="attention-graph" role="group" aria-label="Scaled dot-product attention. Read bottom to top." tabindex="0"></svg>
+      <div class="viewport-controls"><button id="attention-fit">Fit all</button><button id="attention-minus" aria-label="Zoom out">−</button><span id="attention-zoom">100%</span><button id="attention-plus" aria-label="Zoom in">+</button></div>
+    </section>
+    <p class="attention-footer">Each input group's +/− reveals its embedding and position details. <a href="../self-attention/index.html">Self-Attention: let the same X supply Q, K and V.</a></p>
+    <p class="sr-only" id="attention-status" role="status" aria-live="polite"></p>
+    <p id="attention-error" role="alert" hidden></p>
+  </main>
+  <dialog id="source-dialog" aria-labelledby="attention-scope-title">
+    <div class="panel-title"><h2 id="attention-scope-title">Cross-Attention and its two input streams</h2><button id="close-source" aria-label="Close scope">×</button></div>
+    <p>Instead of relying only on the last RNN hidden state, a query can read a weighted mixture of information from several source positions. A Key is used for matching; its paired Value supplies the content.</p>
+    <p><strong>Vectors are columns.</strong> Each source input x<sub>i</sub> produces its paired k<sub>:i</sub> = W<sub>K</sub>x<sub>i</sub> and v<sub>:i</sub> = W<sub>V</sub>x<sub>i</sub>. Each query input x′<sub>j</sub> produces q<sub>:j</sub> = W<sub>Q</sub>x′<sub>j</sub>. The three projection matrices have independent identities and are each reused across positions.</p>
+    <p>The shared junctions sit outside each whole W matrix, not between particular cells. Every token still has its own projection result. Converging lines here indicate reuse of the same transform, not a sum or concatenation of inputs.</p>
+    <p>Each query j matches all Keys: s<sub>:j</sub> = Kᵀq<sub>:j</sub> / √d<sub>k</sub>. Softmax over that query's source scores produces its own α<sub>:j</sub>. Then c<sub>:j</sub> = Σ<sub>i</sub> α<sub>ij</sub>v<sub>:i</sub> = Vα<sub>:j</sub>. Four queries produce four weight columns and four context columns, not one combined context. All four reuse the same Keys and Values. No hard selection or concatenation is performed.</p>
+    <p><strong>The batch axis is omitted.</strong> The colon in :j means all rows of column j. K is [2,3], V is [4,3], the selected q is [2,1], α is [3,1] and c is [4,1]. A row-vector convention would transpose these matrices and write the equivalent weighted sum as AV.</p>
+    <p><strong>Context keeps the Value width, not the Query width.</strong> W<sub>V</sub> [4,4] × x<sub>i</sub> [4,1] gives v<sub>:i</sub> [4,1]. Then V [4,3] × α<sub>:j</sub> [3,1] gives c<sub>:j</sub> [4,1]. Q and K both have width 2 so their dot product is defined; that does not require V or Context to have width 2. No output projection W<sub>O</sub> is declared in this lesson.</p>
+    <p><strong>One corner control per input group.</strong> The source group's top-right +/− opens or closes all X embedding and position details; the query group's +/− does the same for all X′. The two groups and other open modules remain independent. The toy source sequence “the cat sat” has its own positions [0,1,2]; the query sequence “a dog ran today” has its own positions [0,1,2,3]. Each declared token ID looks up a fixed four-dimensional embedding. Then x = e + p<sub>source</sub> and x′ = e′ + p<sub>query</sub>, both [4,1]. Clicking an individual input highlights its route; it does not expand a separate detail.</p>
+    <p><strong>Two position axes, not one concatenated sequence.</strong> Both sequences start at 0 independently; target position 0 is not appended after the last source position. The same absolute sinusoidal rule is used here, so equal numeric positions have equal p vectors at the same width. That does not force a query to read the identically numbered source position. Its Q/K match still determines all source weights.</p>
+    <p><strong>Where does X′ come from in a real encoder-decoder?</strong> With classic additive positions, source embeddings receive source positions before the encoder; its output hidden states supply Cross-Attention's K/V input X. Target embeddings receive target positions before the decoder's masked self-attention; the current decoder hidden states supply its Q input X′. Those hidden states already carry the upstream positional information. Do not add p again simply because Cross-Attention is being called. This input-formation demo deliberately omits the intervening encoder/decoder layers and feeds e+p directly, so it is not a complete decoder graph.</p>
+    <p>The shared projection matrices match their outputs: green W<sub>K</sub> [2,4] produces Keys, blue W<sub>V</sub> [4,4] produces Values and red W<sub>Q</sub> [2,4] produces Queries. Each appears once. Lines dock directly to the W grid, not the enclosing group. Multiple input/output port pairs mean repeated uses of that same matrix, not separate copies or cross-word mixing. No bias is declared here.</p>
+    <p>The browser computes every x/x′ by lookup and additive input formation, then every k/v/q from the declared projections. Position addition is real computation, not a decorative annotation. Inputs and W values are fixed teaching data, not learned word meanings. Selecting another query changes highlighting, not the stored embeddings or parameters.</p>
+    <p>The fixed sinusoidal rule at width 4 is p(t) = [sin(t), cos(t), sin(t/100), cos(t/100)]ᵀ for zero-based t, with angles in radians. More generally, p(t)[2r] = sin(t / 10000<sup>2r/d</sup>) and p(t)[2r+1] = cos(t / 10000<sup>2r/d</sup>). At position 0 it is [0,1,0,1], not zero. Embedding and position vectors are added elementwise, never concatenated. Position changes do not change the token's embedding-table lookup.</p>
+    <p>The input recipe omits embedding scaling, dropout and normalization to isolate the sum. It is not a claim that every architecture uses additive positions; rotary or relative position schemes require their own source-backed representation.</p>
+    <p>Our scoring choice is scaled dot-product attention. Dot products, scaling and Softmax are inside each expandable weight box; the Value weighted sum is inside each context box. Display numbers are rounded to three decimals; calculations retain full precision. Blue Value-link thickness reflects that query's attention coefficient, not a gradient.</p>
+    <p>All query outputs stay visible. Highlighting a query changes only emphasis, not the computation or other outputs. When several details are open, each remains bound to its own query. The repeated K/V grids in numerical details are views of the same activations, not extra projections or parameters.</p>
+    <p><strong>Why Cross-Attention first?</strong> Keeping the information source X (K/V) separate from the querying stream X′ (Q) makes the two roles visible before reusing one input. In <a href="../self-attention/index.html">Self-Attention</a>, both streams are the same sequence: X′ = X. Each x then supplies Q, K and V through three independent projections; same input does not mean Q = K = V or equal projection parameters. The matching and weighted-sum rules stay the same.</p>
+    <p><a href="../transformer/index.html">See these connections inside Transformer: Encoder + Decoder</a>. This single-head teaching fixture does not declare a mask, bias, dropout, multiple heads, an output projection, residual connection, normalization or feed-forward block.</p>
+    <p><a href="reference.py">Executable Python reference and fixed data</a><br><a href="example-data.js">Generated fixture and reference results</a><br><a href="../../attention-math.js">Browser calculation</a></p>
+  </dialog>
+  <script src="example-data.js?v=20261030-input-formation"></script>
+  <script src="../../vendor/d3.min.js"></script>
+  <script src="../../math-text.js?v=20261029-position"></script>
+  <script src="../../tensor-glyph.js?v=20261029-attention"></script>
+  <script src="../../lesson-svg.js?v=20261029-multihead"></script>
+  <script src="../../catalog.js?v=20261030-transformer"></script>
+  <script src="../../navigation.js?v=20261029-attention"></script>
+  <script src="../../attention-math.js?v=20261030-transformer"></script>
+  <script src="../../attention-input-glyph.js?v=20261030-grouped-input"></script>
+  <script src="../../attention-glyph.js?v=20261120-shared-ports"></script>
+  <script src="../../attention.js?v=20261112-attention-roles"></script>
+<script src="../../../public-home.js"></script></body>
+</html>

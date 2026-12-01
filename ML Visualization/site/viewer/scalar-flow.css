@@ -1,0 +1,87 @@
+.scalar-flow { --forward-value: #a27a24; --backward-value: #b64f56; }
+.scalar-phase { font: 600 14px var(--sans); letter-spacing: 1.2px; }
+.scalar-phase.forward { fill: var(--forward-value); }
+.scalar-phase.backward { fill: var(--backward-value); }
+.scalar-layer-label { fill: #87948b; font: 13px var(--sans); }
+.scalar-divider { stroke: #b9c5bc; stroke-width: 1; stroke-dasharray: 5 6; }
+.scalar-edge { fill: none; stroke-width: 1.8; }
+.scalar-edge.forward { stroke: #61776e; }
+.scalar-edge.backward { stroke: #a57477; }
+.scalar-arrow.forward { fill: #61776e; }
+.scalar-arrow.backward { fill: #a57477; }
+.scalar-node { cursor: pointer; pointer-events: bounding-box; }
+.scalar-body { fill: #f8f8ef; stroke: #719082; stroke-width: 1.5; }
+.scalar-node[data-role=parameter] rect { fill: #fcf6e7; stroke: #b69953; }
+.scalar-node[data-role=target] rect { fill: #f4f5f0; stroke: #acb8ae; }
+.scalar-node[data-role=input] rect { fill: #f0f6f1; }
+.scalar-node:hover .scalar-body, .scalar-node.is-selected .scalar-body { stroke-width: 2.8; stroke: #375e50; }
+.scalar-node:focus-visible { outline: none; }
+.scalar-node:focus-visible .scalar-body { stroke: #bf8830; stroke-width: 3; }
+.scalar-symbol { fill: #294d43; font: 29px var(--mono); }
+.scalar-activation-symbol { fill: #305b64; font: 600 18px var(--sans); }
+.scalar-activation-body { fill: #eaf4f4; stroke: #558691; }
+#activation-hint { max-width: 620px; color: #527274; }
+#activation-hint.is-blocked { color: #a26637; }
+.backprop-page[data-lesson=chain] .lesson-heading > div:first-child { min-width: 0; }
+.backprop-page[data-lesson=chain] #lesson-controls { max-width: 570px; }
+.scalar-name { fill: #38584e; font: 15px var(--sans); }
+.scalar-seed-caption { fill: #946165; font: 13px var(--sans); }
+.scalar-seed-value { fill: #b64f56; font: 600 16px var(--mono); }
+.scalar-value { font: 600 23px var(--mono); }
+.scalar-node.forward .scalar-value { fill: var(--forward-value); }
+.scalar-node.backward .scalar-value { fill: var(--backward-value); }
+.scalar-local { fill: #394b44; font: 14px var(--mono); cursor: pointer; pointer-events: bounding-box; }
+.scalar-local:focus-visible { outline: none; fill: #a83e4d; text-decoration: underline; }
+.scalar-flow.has-gradient-trace .scalar-node.backward:not(.on-gradient-chain),
+.scalar-flow.has-gradient-trace .scalar-edge.backward:not(.on-gradient-chain),
+.scalar-flow.has-gradient-trace .scalar-arrow.backward:not(.on-gradient-chain),
+.scalar-flow.has-gradient-trace .scalar-local:not(.on-gradient-chain) { opacity: .22; }
+.scalar-flow.has-gradient-trace .scalar-node.backward.on-gradient-chain .scalar-body { fill: #fff3e8; stroke: #ac555a; stroke-width: 2; }
+.scalar-flow.has-gradient-trace .scalar-edge.backward.on-gradient-chain { stroke: #b84452; stroke-width: 3; }
+.scalar-flow.has-gradient-trace .scalar-arrow.backward.on-gradient-chain { fill: #b84452; }
+.scalar-flow.has-gradient-trace .scalar-local.on-gradient-chain { fill: #922f40; font-weight: 600; }
+.backprop-page[data-lesson=chain]:has(.has-gradient-trace) .local-rule { bottom: auto; max-height: 44%; }
+.scalar-hint { fill: #92772c; font: 9px var(--sans); letter-spacing: 1px; }
+.backprop-page[data-lesson=chain] .forward-key { border-color: #a27a24; }
+.backprop-page[data-lesson=chain] .parameter-key { border-color: #394b44; }
+.math-subscript { font-family: Georgia, "Times New Roman", serif; font-style: italic; }
+sub.math-subscript { font-size: .75em; line-height: 0; vertical-align: sub; }
+.scalar-name { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 18px; }
+#gradient-notation { display: inline; }
+.sgd-controls { display: flex; gap: 5px; align-items: center; }
+.sgd-controls button { font-size: 11px; min-height: 32px; white-space: nowrap; }
+#sgd-play { min-width: 110px; background: #edf4e8; border-color: #a6bda1; }
+#sgd-play[aria-pressed=true] { background: #fbf1d8; border-color: #c5a64d; }
+.sgd-report { display: grid; grid-template-columns: minmax(240px, 1fr) 145px; align-items: center; gap: 10px; padding: 10px 18px; border-left: 1px solid var(--line); width: 480px; min-height: 156px; }
+.sgd-report h3 { margin: 0 0 7px; font-size: 12px; color: #587254; }
+.sgd-equations code { display: block; font: 11px/1.8 var(--mono); color: #426147; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sgd-report p { margin: 6px 0 0; font-size: 10px; color: #728270; }
+.sgd-loss strong { display: block; font: 600 13px var(--mono); color: #345e4e; }
+.sgd-loss small { display: block; font: 10px var(--mono); color: #788574; }
+#sgd-loss-chart { display: block; width: 100%; height: 44px; }
+#sgd-loss-chart path { fill: none; stroke: #62916d; stroke-width: 2; }
+.backprop-page[data-lesson=chain] #lesson-controls { flex-shrink: 1; justify-content: flex-end; }
+.backprop-page[data-lesson=chain] .gradient-summary { padding: 10px 18px; }
+.backprop-page[data-lesson=chain] .gradient-term { min-width: 95px; }
+.backprop-page[data-lesson=chain] .scalar-node.parameter-updated .scalar-body { stroke: #9e801f; stroke-width: 3; fill: #f5ebbe; transition: fill .3s; }
+@media (max-width: 1100px) {
+  .learning-footer { flex-wrap: wrap; }
+  .sgd-report { flex: 1 1 410px; }
+  .backprop-page[data-lesson=chain] .gradient-summary { flex: 1 1 350px; }
+}
+@media (max-width: 760px) {
+  .backprop-page[data-lesson=chain] #lesson-controls { justify-content: flex-start; }
+  .backprop-page[data-lesson=chain] #lesson-controls input[type=range] { width: 95px; }
+  .backprop-page[data-lesson=chain] .lesson-canvas { min-height: 160px; }
+  .backprop-page[data-lesson=chain] .gradient-summary { padding: 7px 12px; }
+  .backprop-page[data-lesson=chain] .gradient-term { min-width: 0; }
+  .sgd-report { padding: 7px 12px; gap: 8px; grid-template-columns: minmax(0, 1fr) 95px; border-left: 0; border-top: 1px solid var(--line); }
+  .sgd-equations code { font-size: 10px; }
+  .sgd-report h3 { font-size: 11px; margin-bottom: 3px; }
+  .sgd-report p { font-size: 9px; }
+  .sgd-loss strong { font-size: 10px; overflow-wrap: anywhere; }
+  .sgd-loss small { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scalar-node.parameter-updated .scalar-body { transition: none !important; }
+}

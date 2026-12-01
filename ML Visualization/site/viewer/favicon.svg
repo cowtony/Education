@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <title>ML Visualization</title>
+  <rect width="32" height="32" rx="7" fill="#193c38"/>
+  <path d="M9 20v-3h14v3M16 17v-4" fill="none" stroke="#96c2ad" stroke-width="1.7" stroke-linejoin="round"/>
+  <rect x="12" y="5" width="8" height="8" rx="2" fill="#fff7d8"/>
+  <g fill="none" stroke="#fff7d8" stroke-width="1.7">
+    <rect x="5" y="20" width="8" height="8" rx="2"/>
+    <rect x="19" y="20" width="8" height="8" rx="2"/>
+  </g>
+</svg>
