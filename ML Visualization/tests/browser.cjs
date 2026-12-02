@@ -29,9 +29,9 @@ async function main(){
     const initial=await page.evaluate(()=>localStorage.getItem('education.ml-infra.progress.v1'));
     await page.locator('.diagram-link').click();await page.waitForURL(diagrams);
     await page.waitForSelector('body[data-ready="true"]');
-    assert.equal(await page.locator('.card').count(),13);
+    assert.equal(await page.locator('.card').count(),lessons.length);
     await page.locator('#topic-search').fill('attention');
-    assert((await page.locator('.card').count())<13);
+    assert((await page.locator('.card').count())<lessons.length);
     await page.locator('#topic-search').fill('');
     for(const lesson of lessons){
       await page.goto('about:blank');await page.goto(diagrams+lesson.path);
@@ -59,7 +59,7 @@ async function main(){
         }
       }
       await page.waitForSelector('[data-public-home]');
-      assert.equal(await page.locator('#model-navigation option').count(),12);
+      assert.equal(await page.locator('#model-navigation option').count(),new Set(lessons.map(item=>item.repo)).size);
       const values=await page.locator('#model-navigation option').evaluateAll(items=>items.map(n=>n.value));
       assert(values.every(url=>url.startsWith(diagrams+'viewer/demos/')));
       assert.equal(await page.evaluate(()=>localStorage.getItem('education.ml-infra.progress.v1')),initial);

@@ -1,5 +1,5 @@
-/* Public synthetic lessons only. */
-(function(root) {
+/* Generated from this project's lessons.json. */
+(function(root){
 const catalog = [
   {
     "repo": "backprop_demo",
@@ -62,6 +62,6 @@ const catalog = [
     "path": "viewer/demos/transformer/index.html"
   }
 ];
-if (typeof module === 'object' && module.exports) module.exports = catalog;
-else root.MODEL_ATLAS_CATALOG = catalog;
+if(typeof module==='object'&&module.exports)module.exports=catalog;
+else root.MODEL_ATLAS_CATALOG=catalog;
 })(globalThis);

@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { readFile, mkdtemp, cp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { audit, build, dist, root } from '../scripts/build.mjs';
+import { audit, build, dist, root, generateCatalog } from '../scripts/build.mjs';
 
 test('Public bundle is self-contained, has only lessons and supports the project prefix', async()=>{
   const checked = await audit();
-  assert.equal(checked.catalog.length,12);
+  assert.equal(checked.catalog.length,new Set(checked.lessons.map(lesson=>lesson.repo)).size);
   await build();
   const cards=JSON.parse(await readFile(join(dist,'lessons.json'),'utf8'));
-  assert.equal(cards.length,13);
+  assert.equal(cards.length,checked.lessons.length);
   for(const card of cards){
     await readFile(join(dist,card.path.split('#')[0]));
     await readFile(join(dist,card.image));
@@ -30,17 +30,23 @@ test('Public bundle is self-contained, has only lessons and supports the project
   }
 });
 
-test('Unknown files, changed snapshot bytes and private snapshots fail closed', async()=>{
+test('Sources evolve independently; unknown files and private snapshots fail closed', async()=>{
   const dir=await mkdtemp(join(tmpdir(),'public-lessons-'));
   try{
     await cp(join(root,'site'),join(dir,'site'),{recursive:true});
-    await cp(join(root,'export-manifest.json'),join(dir,'export-manifest.json'));
+    await cp(join(root,'site-manifest.json'),join(dir,'site-manifest.json'));
     await writeFile(join(dir,'site','unknown.json'),'{}');
     await assert.rejects(audit(dir),/Unreviewed/);
     await rm(join(dir,'site','unknown.json'));
-    await writeFile(join(dir,'site','viewer','catalog.js'),'window.changed=true');
-    await assert.rejects(audit(dir),/hash changed/);
-    await cp(join(root,'site','viewer','catalog.js'),join(dir,'site','viewer','catalog.js'));
+    const code=await readFile(join(dir,'site','viewer','math-text.js'),'utf8');
+    await writeFile(join(dir,'site','viewer','math-text.js'),code+'\n// Independent project edit.\n');
+    await audit(dir);
+    const lessons=JSON.parse(await readFile(join(dir,'site','lessons.json'),'utf8'));
+    lessons[0].label='Forward and Backward';
+    await writeFile(join(dir,'site','lessons.json'),JSON.stringify(lessons));
+    await generateCatalog(dir);
+    assert((await readFile(join(dir,'site','viewer','catalog.js'),'utf8')).includes('Forward and Backward'));
+    assert((await readFile(join(dir,'site','lessons.js'),'utf8')).includes('Forward and Backward'));
     await writeFile(join(dir,'site','gallery.js'),'window.data={"sourceSnapshot":{}}');
     await assert.rejects(audit(dir),/Sensitive content/);
   }finally{await rm(dir,{recursive:true,force:true});}
