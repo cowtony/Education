@@ -1,7 +1,7 @@
 # ML Visualization
 
 An independently maintained learning site for foundational ML concepts:
-gradients, activation functions, recurrent networks, Seq2Seq, attention, DIN and
+gradients, optimizers, activation functions, recurrent networks, Seq2Seq, attention, DIN and
 Transformer. Examples use synthetic data and declared reference calculations.
 It is not a business-model repository or an export of another skill.
 

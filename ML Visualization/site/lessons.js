@@ -8,6 +8,14 @@ window.ML_LESSONS = [
     "image": "previews/backprop.png"
   },
   {
+    "id": "optimizers",
+    "repo": "optimizers_demo",
+    "label": "Optimizers",
+    "path": "viewer/demos/optimizers/index.html",
+    "focus": "Gradient descent, momentum, AdaGrad and Adam: from gradients to actual parameter changes",
+    "image": "previews/optimizers.png"
+  },
+  {
     "id": "function-fit",
     "repo": "function_fit_demo",
     "label": "Activation Functions",

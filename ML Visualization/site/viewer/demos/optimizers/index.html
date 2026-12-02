@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Optimizers · ML Visualization</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../atlas.css"><link rel="stylesheet" href="../../optimizers.css">
+</head>
+<body class="optimizer-page">
+  <header class="appbar">
+    <div class="model-switcher"><a class="model-brand" href="../backprop/index.html"><span class="mark" aria-hidden="true"></span><span class="wordmark">ML Visualization</span></a><select id="model-navigation" aria-label="Select lesson"></select></div>
+    <label class="optimizer-choice">Method <select id="optimizer-method"><option value="gd">Gradient descent</option><option value="momentum">Momentum</option><option value="adagrad">AdaGrad</option><option value="adam">Adam</option></select></label>
+    <label class="optimizer-choice">LR <select id="optimizer-rate"><option value="0.01">0.01</option><option value="0.1" selected>0.1</option><option value="1">1</option></select></label>
+    <label id="momentum-control" class="optimizer-choice" hidden>Momentum μ <select id="optimizer-mu"><option value="0">0</option><option value="0.5">0.5</option><option value="0.9" selected>0.9</option></select></label>
+    <div class="optimizer-actions"><button id="optimizer-back" disabled>Back</button><button id="optimizer-step">Step</button><button id="optimizer-play">Play</button><button id="optimizer-reset">Reset</button><button id="optimizer-scope">Scope / math</button></div>
+  </header>
+  <main id="optimizer-demo">
+    <section class="optimizer-heading"><div><h1>From gradient to parameter update.</h1><p>Backward computes <var>g</var>. The optimizer chooses the parameter change <var>Δw</var>.</p></div><span id="optimizer-counter" aria-live="polite">0 updates</span></section>
+    <section class="optimizer-stage">
+      <article class="optimizer-landscape">
+        <div class="plot-heading"><h2>Move parameters toward lower loss</h2><label><input id="optimizer-compare" type="checkbox">Compare paths</label></div>
+        <p class="objective">L(w<sub>1</sub>, w<sub>2</sub>) = ½(w<sub>1</sub><sup>2</sup> + 12w<sub>2</sub><sup>2</sup>) <span>Minimum at (0, 0)</span></p>
+        <svg id="optimizer-plot" role="img" aria-label="Optimizer trajectory on the loss contours"></svg>
+        <div id="optimizer-legend" class="optimizer-legend"></div>
+        <p id="optimizer-boundary" class="optimizer-warning" hidden></p>
+        <p id="optimizer-compare-note" class="optimizer-caption" hidden>Same start, objective and LR. This is not a speed ranking: the same LR does not tune every optimizer equally. A path stops at its first exit from the plot; values are not clipped.</p>
+      </article>
+      <article class="optimizer-rule">
+        <h2 id="optimizer-rule-title">Gradient descent</h2><p id="optimizer-rule-summary"></p>
+        <div id="optimizer-formula" class="optimizer-formula"></div>
+        <div class="direction-panel"><svg id="optimizer-directions" role="img" aria-label="Negative gradient and actual directions for the displayed update"></svg><div><h3>Direction only</h3><p><i class="direction-key gradient"></i> Negative gradient −g</p><p><i class="direction-key update"></i> Actual update Δw</p><small>For the displayed update. Both arrows are normalized, not drawn at their actual magnitude.</small></div></div>
+        <p id="optimizer-insight" class="optimizer-insight"></p>
+        <div class="optimizer-loss"><span>Loss before <strong id="loss-before"></strong></span><span><span id="loss-after-label">Loss after (preview)</span><strong id="loss-after"></strong></span></div>
+      </article>
+    </section>
+    <section class="optimizer-calculation" aria-label="Actual arithmetic for one optimizer update">
+      <div class="calculation-heading"><h2 id="calculation-title">Preview of update 1</h2><p>Each pair contains the coordinates of two parameters, not two samples. Displayed decimals are rounded.</p></div>
+      <div class="update-flow">
+        <article class="update-card parameter-card"><h3>Parameters before</h3><div id="before-vector"></div></article>
+        <article class="update-card gradient-card"><h3>Gradient at step start</h3><p class="small-formula">g = [w<sub>1</sub>, 12w<sub>2</sub>]</p><div id="gradient-vector"></div></article>
+        <details class="update-card memory-card" id="optimizer-memory"><summary><span class="detail-plus" aria-hidden="true">+</span><h3 id="memory-title">No history</h3><div id="memory-vectors"></div></summary><div id="memory-detail"></div></details>
+        <article class="update-card step-card"><h3>Actual parameter change</h3><p class="small-formula">Δw = −(η / denominator) ⊙ direction</p><div id="multiplier-vector"></div><div id="delta-vector"></div></article>
+        <article class="update-card parameter-card"><h3>Parameters after</h3><p class="small-formula">w<sub>new</sub> = w<sub>old</sub> + Δw</p><div id="after-vector"></div></article>
+      </div>
+    </section>
+    <p class="optimizer-caption footer-note">Step applies one real update to this synthetic objective. Back rewinds parameters and memory together. Changing a setting resets both. Playback pauses when hidden, during inspection, at 100 updates, or when the selected path leaves the plot.</p>
+    <p id="optimizer-error" role="alert" hidden></p><p class="sr-only" id="optimizer-status" role="status"></p>
+  </main>
+  <dialog id="optimizer-dialog" aria-labelledby="optimizer-dialog-title">
+    <div class="panel-title"><h2 id="optimizer-dialog-title">Optimizer conventions and limits</h2><button id="optimizer-close" aria-label="Close explanation">×</button></div>
+    <p>This is a declared convex objective over two trainable parameters, starting at [4, 2]. There are no data samples or labels. Its exact gradient is [w<sub>1</sub>, 12w<sub>2</sub>]. In a neural network, backward supplies the gradient instead. Plain GD uses the same update formula as SGD, but this demo does not sample mini-batches or simulate stochastic gradients.</p>
+    <p><strong>Momentum is memory of gradients.</strong> This page uses heavy-ball momentum: u<sub>t</sub> = μu<sub>t−1</sub> + g<sub>t</sub>, then w<sub>t</sub> = w<sub>t−1</sub> − ηu<sub>t</sub>. The buffer starts at zero. Repeated directions build up; opposing directions can cancel or reverse the buffer. It can also carry the parameters past a minimum. μ=0 recovers plain GD. This is not Nesterov momentum.</p>
+    <p>Another convention writes an exponential moving average with (1−μ)g<sub>t</sub>. That differs from this unnormalized buffer by a constant scale when initialized at zero; the learning rate must be adjusted to compare equivalent updates.</p>
+    <p><strong>AdaGrad remembers squared gradients.</strong> G<sub>t</sub> = G<sub>t−1</sub> + g<sub>t</sub>², independently per coordinate. The multiplier η/(√G<sub>t</sub>+ε) is non-increasing. Frequent large gradients can make later steps small; this does not mean AdaGrad always converges faster.</p>
+    <p><strong>Adam remembers both direction and scale.</strong> m is an EMA of g; v is an EMA of g², not the variance. Both start at zero. Dividing by 1−β<sub>1</sub><sup>t</sup> and 1−β<sub>2</sub><sup>t</sup> compensates for zero-initialization attenuation. The update uses the corrected first moment divided by the square root of the corrected second moment, plus ε outside the square root.</p>
+    <p>Adam uses β<sub>1</sub>=0.9 and β<sub>2</sub>=0.999. AdaGrad and Adam use ε=0.00000001. All arithmetic is elementwise. Learning rates here are teaching choices, not production recommendations. No gradient clipping, weight decay, AdamW, AMSGrad or framework-specific Adam variant is included. A framework may use a name such as AdamGrad; its precise implementation must be checked separately.</p>
+    <p>The first frame previews update 1. Subsequent arithmetic and direction panels show the last applied update, computed from the parameters <em>before</em> that update. The solid plot marker is the current parameter state; a hollow marker at the boundary marks an exit, not a clipped parameter. Compare paths recomputes all methods from the same start for the same number of updates, each with gradients at its own parameters, but only draws a path until its first exit from view. Leaving the plot stops playback; it never clamps model parameters.</p>
+    <p><a href="reference.py">Independent Python numerical reference</a><br><a href="../../optimizers-math.js">Browser update equations</a><br><a href="../../test-optimizers.cjs">Gradient, trajectory and invariant checks</a></p>
+  </dialog>
+  <script src="../../catalog.js"></script><script src="../../navigation.js"></script>
+  <script src="../../optimizers-math.js"></script><script src="../../optimizers.js"></script>
+  <script src="../../../public-home.js"></script>
+</body>
+</html>

@@ -39,6 +39,11 @@ async function main(){
         await page.waitForSelector('#lesson-graph[data-ready="true"]');
         assert.equal(await page.locator('body').getAttribute('data-lesson'),lesson.id==='bptt'?'rnn':'chain');
         if(lesson.id==='backprop')await page.locator('#sgd-step').click();
+      }else if(lesson.id==='optimizers'){
+        await page.waitForSelector('#optimizer-demo[data-ready="true"]');
+        await page.locator('#optimizer-method').selectOption('momentum');
+        await page.locator('#optimizer-step').click();
+        assert.equal(await page.locator('#optimizer-demo').getAttribute('data-step'),'1');
       }else if(lesson.id==='function-fit'){
         await page.waitForSelector('#function-fit-demo[data-ready="true"]');
         await page.locator('#fit-activation').selectOption('sigmoid');

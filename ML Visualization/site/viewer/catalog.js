@@ -7,6 +7,11 @@ const catalog = [
     "path": "viewer/demos/backprop/index.html"
   },
   {
+    "repo": "optimizers_demo",
+    "label": "Optimizers",
+    "path": "viewer/demos/optimizers/index.html"
+  },
+  {
     "repo": "function_fit_demo",
     "label": "Activation Functions",
     "path": "viewer/demos/function-fit/index.html"

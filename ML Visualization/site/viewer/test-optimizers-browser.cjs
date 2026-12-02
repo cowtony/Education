@@ -1,0 +1,63 @@
+const assert=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const close=(a,b)=>a.forEach((x,i)=>assert(Math.abs(x-b[i])<1e-9));
+(async()=>{
+  const browser=await chromium.launch({channel:'chrome'});
+  try{
+    const page=await browser.newPage({viewport:{width:1440,height:1020},reducedMotion:'reduce'}),errors=[];
+    page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>errors.push(r.url()));
+    await page.route('**/*',r=>{if(!r.request().url().startsWith('file:')){errors.push('Outside request');return r.abort();}return r.continue();});
+    await page.goto(pathToFileURL(path.join(__dirname,'demos/optimizers/index.html')).href);
+    await page.waitForSelector('#optimizer-demo[data-ready="true"]');
+    const defaults=await page.evaluate(()=>JSON.stringify(MLVisualizationOptimizers.DEFAULTS));
+    const theta=()=>page.locator('[data-current-parameters]').evaluate(n=>JSON.parse(n.dataset.currentParameters));
+    const values=id=>page.locator('#'+id+' .vector-cell').evaluateAll(ns=>ns.map(n=>Number(n.dataset.value)));
+    const step=()=>page.locator('#optimizer-step').click();
+    close(await theta(),[4,2]);close(await values('gradient-vector'),[4,24]);
+    await step();await step();close(await theta(),[3.24,.08]);close(await values('gradient-vector'),[3.6,-4.8]);
+    await page.locator('#optimizer-back').click();close(await theta(),[3.6,-.4]);await step();close(await theta(),[3.24,.08]);
+    await page.locator('#optimizer-method').selectOption('momentum');await step();await step();
+    close(await theta(),[2.88,-2.08]);assert((await values('delta-vector'))[1]<0);
+    assert.match(await page.locator('#optimizer-insight').textContent(),/retained gradient history/);
+    await page.locator('#optimizer-mu').selectOption('0');await step();await step();close(await theta(),[3.24,.08]);
+    await page.locator('#optimizer-method').selectOption('adagrad');
+    await page.locator('#optimizer-memory summary').click();assert(await page.locator('#optimizer-memory').evaluate(n=>n.open));
+    await step();await step();assert(await page.locator('#optimizer-memory').evaluate(n=>n.open));
+    const G=await page.locator('#memory-vectors .vector-cell').evaluateAll(ns=>ns.map(n=>Number(n.dataset.value)));
+    assert(G[0]>16&&G[1]>576);
+    await page.locator('#optimizer-method').selectOption('adam');await step();
+    close(await theta(),[3.9,1.9]);assert(await page.locator('#optimizer-memory').evaluate(n=>n.open));
+    await page.locator('#optimizer-compare').check();assert.equal(await page.locator('[data-trajectory]').count(),4);
+    await page.locator('#optimizer-play').click();
+    await page.waitForFunction(()=>Number(document.getElementById('optimizer-demo').dataset.step)>=3);
+    await page.locator('#optimizer-memory summary').click();
+    const stopped=await page.locator('#optimizer-demo').getAttribute('data-step');
+    await page.waitForTimeout(850);assert.equal(await page.locator('#optimizer-demo').getAttribute('data-step'),stopped);
+    assert.equal(await page.locator('#optimizer-play').textContent(),'Play');
+    await page.locator('#optimizer-play').click();
+    await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));});
+    const hiddenStep=await page.locator('#optimizer-demo').getAttribute('data-step');
+    await page.waitForTimeout(850);assert.equal(await page.locator('#optimizer-demo').getAttribute('data-step'),hiddenStep);
+    await page.evaluate(()=>{delete document.hidden;});
+    await page.locator('#optimizer-scope').click();assert(await page.locator('#optimizer-dialog').isVisible());await page.locator('#optimizer-close').click();
+    await page.locator('#optimizer-method').selectOption('gd');await page.locator('#optimizer-rate').selectOption('1');await step();
+    close(await theta(),[0,-22]);close(await values('after-vector'),[0,-22]);
+    assert(await page.locator('#optimizer-step').isDisabled());assert(await page.locator('#optimizer-boundary').isVisible());
+    assert.equal(await page.locator('[data-current-parameters]').getAttribute('data-outside'),'true');
+    await page.locator('#optimizer-rate').selectOption('0.1');
+    await page.locator('#optimizer-method').selectOption('momentum');await page.locator('#optimizer-mu').selectOption('0.9');await step();await step();
+    await page.screenshot({path:'/tmp/optimizers-momentum.png',fullPage:true});
+    for(const width of [390,320]){
+      await page.setViewportSize({width,height:844});
+      await page.locator('#optimizer-method').selectOption('adam');await page.locator('#optimizer-memory summary').click();
+      await step();
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+      assert(await page.locator('#model-navigation').isVisible());
+      await page.evaluate(()=>window.scrollTo(0,0));
+      await page.screenshot({path:'/tmp/optimizers-mobile-'+width+'.png',fullPage:true});
+    }
+    assert.equal(await page.evaluate(()=>JSON.stringify(MLVisualizationOptimizers.DEFAULTS)),defaults);
+    assert.deepEqual(errors,[]);
+    console.log('PASS optimizer browser: exact values, rewind with state, momentum sign reversal, persistent details, comparison, real playback/pause, no clipping and mobile');
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});
