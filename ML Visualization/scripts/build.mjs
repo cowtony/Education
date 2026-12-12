@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readdir, readFile, mkdir, rm, cp, writeFile, lstat } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -68,11 +69,25 @@ export async function build() {
   await generateCatalog(root,checked);
   await rm(dist,{recursive:true,force:true});
   await mkdir(dist,{recursive:true});
+  const hashes = new Map();
+  for (const file of checked.files) {
+    if (file.endsWith('.js') || file.endsWith('.css')) {
+      const digest = createHash('sha256').update(await readFile(join(root,file))).digest('hex').slice(0,8);
+      hashes.set(file, digest);
+    }
+  }
+  const stampHtml = (file, html) => html.replace(/((?:src|href)=")([^"?#]+\.(?:js|css))(?:\?[^"]*)?(")/g, (full, prefix, url, suffix) => {
+    if (/^(?:https?:|\/\/)/.test(url)) return full;
+    const resolved = relative(root, resolve(dirname(join(root,file)), url)).split('\\').join('/');
+    const digest = hashes.get(resolved);
+    return digest ? prefix + url + '?v=' + digest + suffix : full;
+  });
   // Copy approved files, not unrelated content or Python/Finder caches.
   for (const file of checked.files) {
     const target = join(dist,file.slice('site/'.length));
     await mkdir(dirname(target),{recursive:true});
-    await cp(join(root,file),target);
+    if (file.endsWith('.html')) await writeFile(target, stampHtml(file, await readFile(join(root,file),'utf8')));
+    else await cp(join(root,file),target);
   }
   await writeFile(join(dist,'.nojekyll'),'');
   console.log('Built ML Visualization: '+checked.catalog.length+' independently maintained concept lessons');

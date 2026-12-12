@@ -51,3 +51,14 @@ test('Sources evolve independently; unknown files and private snapshots fail clo
     await assert.rejects(audit(dir),/Sensitive content/);
   }finally{await rm(dir,{recursive:true,force:true});}
 });
+
+test('Built HTML stamps content hashes on local scripts and styles to prevent stale cache mismatch', async () => {
+  await build();
+  const galleryHtml = await readFile(join(dist, 'index.html'), 'utf8');
+  assert.match(galleryHtml, /src="lessons\.js\?v=[0-9a-f]{8}"/);
+  assert.match(galleryHtml, /src="gallery\.js\?v=[0-9a-f]{8}"/);
+  const optHtml = await readFile(join(dist, 'viewer/demos/optimizers/index.html'), 'utf8');
+  assert.match(optHtml, /src="\.\.\/\.\.\/optimizers\.js\?v=[0-9a-f]{8}"/);
+  assert.match(optHtml, /src="\.\.\/\.\.\/optimizers-landscape\.js\?v=[0-9a-f]{8}"/);
+  assert.match(optHtml, /href="\.\.\/\.\.\/optimizers\.css\?v=[0-9a-f]{8}"/);
+});

@@ -197,11 +197,13 @@
     root.append(scale);
     if(view==='3d')surface.render({tracks,start:current().config.start,step:cursor,config:current().config,trace:t});
   }
-  function setView(next){
-    pause();view=next;
+  function syncView(){
     $('optimizer-view-2d').setAttribute('aria-pressed',String(view==='2d'));
     $('optimizer-view-3d').setAttribute('aria-pressed',String(view==='3d'));
     $('optimizer-plot').toggleAttribute('hidden',view!=='2d');$('optimizer-surface').hidden=view!=='3d';$('optimizer-surface-tools').hidden=view!=='3d';
+  }
+  function setView(next){
+    pause();view=next;syncView();
     $('optimizer-surface-error').hidden=true;
     drawPlot();
   }
@@ -270,5 +272,5 @@
   window.addEventListener('pagehide',pause);
   new ResizeObserver(()=>{if(view==='2d'&&Math.abs($('optimizer-plot').clientWidth-lastPlotWidth)>1&&frames.length)drawPlot();}).observe($('optimizer-plot'));
   window.ModelAtlasNavigation.mount($('model-navigation'),{repo:'optimizers_demo',label:'Optimizers'},window.MODEL_ATLAS_CATALOG,{adRoot:site});
-  reset();
+  syncView();reset();
 })();
