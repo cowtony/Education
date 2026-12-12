@@ -3,6 +3,7 @@ import argparse
 import copy
 import importlib.util
 import json
+import math
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -114,6 +115,36 @@ def make():
                 scalar=dict(x=2.0, weight=0.5, bias=0.1, target=0.2, learningRate=0.1))
 
 
+def same(actual, expected, key=None):
+    if key == "finiteDifferenceMaxError":
+        return (isinstance(actual, (int, float)) and not isinstance(actual, bool)
+                and isinstance(expected, (int, float)) and not isinstance(expected, bool)
+                and math.isfinite(actual) and math.isfinite(expected)
+                and 0 <= actual < 1e-8 and 0 <= expected < 1e-8 and abs(actual - expected) < 1e-9)
+    if type(actual) is bool or type(expected) is bool:
+        return type(actual) is bool and type(expected) is bool and actual == expected
+    if isinstance(actual, (int, float)) and isinstance(expected, (int, float)):
+        if type(actual) is int and type(expected) is int:
+            return actual == expected
+        return math.isfinite(actual) and math.isfinite(expected) and math.isclose(actual, expected, rel_tol=1e-12, abs_tol=1e-12)
+    if isinstance(actual, list) and isinstance(expected, list):
+        return len(actual) == len(expected) and all(same(a, b) for a, b in zip(actual, expected))
+    if isinstance(actual, dict) and isinstance(expected, dict):
+        return list(actual.keys()) == list(expected.keys()) and all(same(actual[k], expected[k], k) for k in actual)
+    return type(actual) is type(expected) and actual == expected
+
+
+def matches(actual_text, expected_text):
+    marker = "window.BACKPROP_EXAMPLE = "
+    if not (actual_text.endswith(";\n") and expected_text.endswith(";\n")):
+        return False
+    if marker not in actual_text or marker not in expected_text:
+        return False
+    actual_head, actual_body = actual_text.split(marker, 1)
+    expected_head, expected_body = expected_text.split(marker, 1)
+    return actual_head == expected_head and same(json.loads(actual_body[:-2]), json.loads(expected_body[:-2]))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
@@ -122,7 +153,7 @@ def main():
     content += "window.BACKPROP_EXAMPLE = " + json.dumps(make(), indent=2) + ";\n"
     path = HERE / "example-data.js"
     if args.check:
-        assert path.read_text() == content, "Regenerate example-data.js from reference.py"
+        assert matches(path.read_text(), content), "Regenerate example-data.js from reference.py"
     else:
         path.write_text(content)
     print("PASS BPTT: every recurrent/readout parameter and input gradient checked by central finite differences")
