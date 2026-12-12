@@ -9,6 +9,7 @@ const close=(a,b)=>a.forEach((x,i)=>assert(Math.abs(x-b[i])<1e-9));
     await page.route('**/*',r=>{if(!r.request().url().startsWith('file:')){errors.push('Outside request');return r.abort();}return r.continue();});
     await page.goto(pathToFileURL(path.join(__dirname,'demos/optimizers/index.html')).href);
     await page.waitForSelector('#optimizer-demo[data-ready="true"]');
+    await page.locator('#optimizer-view-2d').click();
     assert.equal(await page.locator('#optimizer-directions').count(),0,'No detached direction compass');
     const arrows=()=>page.locator('#optimizer-plot [data-direction]').evaluateAll(ns=>ns.map(n=>({key:n.dataset.direction,vector:JSON.parse(n.dataset.vector),origin:JSON.parse(n.dataset.origin)})));
     assert.deepEqual((await arrows()).map(a=>a.origin),[[4,2],[4,2]],'Preview arrows originate at the unmodified initial parameters');

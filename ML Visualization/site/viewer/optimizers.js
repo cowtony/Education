@@ -11,7 +11,7 @@
     sparse:{focus:'9 frequent-feature samples for each rare-feature sample. Watch the two AdaGrad multipliers.',formula:'½(0.9w<sub>1</sub>² + 0.1w<sub>2</sub>²)',minimum:0},
     noisy:{focus:'Four batches with disagreeing labels. Watch noisy gradients versus smoothed updates.',formula:'½(w<sub>1</sub>² + 4w<sub>2</sub>²) + 6.25',minimum:6.25}
   };
-  let frames=[],cursor=0,timer=null,playing=false,lastPlotWidth=0,view='2d';
+  let frames=[],cursor=0,timer=null,playing=false,lastPlotWidth=0,view='3d';
   const surface=L.mount($('optimizer-surface'),{onError:error=>{
     pause();setView('2d');$('optimizer-surface-error').hidden=false;
     $('optimizer-surface-error').textContent='3D is unavailable. '+error.message+' Showing 2D; your parameters and optimizer memory are unchanged.';

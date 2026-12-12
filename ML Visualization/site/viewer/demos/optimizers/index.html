@@ -18,13 +18,13 @@
     <section class="optimizer-heading"><div><h1>From gradient to parameter update.</h1><p>Backward computes <var>g</var>. The optimizer chooses the parameter change <var>Δw</var>.</p></div><span id="optimizer-counter" aria-live="polite">0 updates</span></section>
     <section class="optimizer-stage">
       <article class="optimizer-landscape">
-        <div class="plot-heading"><h2>Move parameters toward lower loss</h2><div class="plot-controls"><div class="plot-view-switch" role="group" aria-label="Loss landscape view"><button id="optimizer-view-2d" aria-pressed="true">2D</button><button id="optimizer-view-3d" aria-pressed="false">3D</button></div><label><input id="optimizer-compare" type="checkbox">Compare paths</label></div></div>
+        <div class="plot-heading"><h2>Move parameters toward lower loss</h2><div class="plot-controls"><div class="plot-view-switch" role="group" aria-label="Loss landscape view"><button id="optimizer-view-3d" aria-pressed="true">3D</button><button id="optimizer-view-2d" aria-pressed="false">2D</button></div><label><input id="optimizer-compare" type="checkbox">Compare paths</label></div></div>
         <div class="scenario-control"><label class="optimizer-choice">Scenario <select id="optimizer-scenario"><option value="valley">Narrow valley</option><option value="sparse">Sparse features</option><option value="noisy">Noisy mini-batches</option></select></label><p id="optimizer-scenario-focus"></p></div>
         <p class="objective" id="optimizer-objective"></p>
         <div id="optimizer-batch-cycle" class="batch-cycle" hidden></div>
-        <svg id="optimizer-plot" role="img" aria-label="Optimizer trajectory and negative-gradient/update direction arrows on full-data loss contours"></svg>
-        <div id="optimizer-surface" hidden tabindex="0" role="group" aria-label="Interactive 3D loss surface. Arrow keys rotate, plus and minus zoom, Home resets the camera." aria-describedby="optimizer-surface-hint"></div>
-        <div id="optimizer-surface-tools" hidden><p id="optimizer-surface-hint">Drag to rotate &middot; Scroll / pinch to zoom<br>Height = loss &middot; Dots = updates &middot; Dashed = parameter-plane projection</p><button id="optimizer-camera-reset">Reset view</button></div>
+        <svg id="optimizer-plot" hidden role="img" aria-label="Optimizer trajectory and negative-gradient/update direction arrows on full-data loss contours"></svg>
+        <div id="optimizer-surface" tabindex="0" role="group" aria-label="Interactive 3D loss surface. Arrow keys rotate, plus and minus zoom, Home resets the camera." aria-describedby="optimizer-surface-hint"></div>
+        <div id="optimizer-surface-tools"><p id="optimizer-surface-hint">Drag to rotate &middot; Scroll / pinch to zoom<br>Height = loss &middot; Dots = updates &middot; Dashed = parameter-plane projection</p><button id="optimizer-camera-reset">Reset view</button></div>
         <p id="optimizer-surface-error" class="optimizer-warning" role="status" hidden></p>
         <div class="optimizer-direction-key"><span><i class="direction-key gradient"></i><span id="optimizer-gradient-label">Negative gradient −g</span></span><span><i class="direction-key update"></i><span id="optimizer-update-label">Update direction Δw</span></span><small id="optimizer-direction-note"></small></div>
         <div id="optimizer-legend" class="optimizer-legend"></div>

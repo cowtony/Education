@@ -56,8 +56,8 @@ workspace content or Python/Finder caches. Review Git contents as well as build
 output: a deploy filter cannot protect files already committed publicly.
 
 Third-party notices are retained in `site/viewer/vendor/` for D3, Dagre,
-Graphlib and Plotly. The optimizer lesson lazy-loads the vendored, MIT-licensed
-`plotly.js-gl3d-dist-min` 4.3.1 bundle from the public npm registry only when 3D
-is selected. No CDN or npm installation is needed to view the lesson; 2D also
-works without WebGL. The site needs no account, analytics service, backend or
+Graphlib and Plotly. The optimizer lesson defaults to 3D using the vendored, MIT-licensed
+`plotly.js-gl3d-dist-min` 4.3.1 bundle from the public npm registry. No CDN or
+npm installation is needed to view the lesson; 2D remains available as a toggle
+and automatic fallback when WebGL is unavailable. The site needs no account, analytics service, backend or
 model weights.

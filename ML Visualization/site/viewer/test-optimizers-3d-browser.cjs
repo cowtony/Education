@@ -21,13 +21,12 @@ const url=process.env.OPTIMIZERS_URL||pathToFileURL(path.join(__dirname,'demos/o
     const camera=()=>root.evaluate(n=>n.layout.scene.camera);
     const state=()=>page.locator('[data-current-parameters]').getAttribute('data-current-parameters');
     const dots=()=>root.evaluate(n=>n.data.filter(t=>t.meta?.kind==='steps').map(t=>({method:t.meta.method,x:t.x,y:t.y,z:t.z})));
-    assert.equal(await page.evaluate(()=>typeof Plotly),'undefined');
-    assert(!requests.some(r=>r.includes('plotly-gl3d')));
+    await ready();
+    assert(await page.locator('#optimizer-plot').isHidden());assert(await root.isVisible());
+    assert(requests.some(r=>r.includes('plotly-gl3d')));
     await page.locator('#optimizer-method').selectOption('momentum');
-    await page.locator('#optimizer-step').click();await page.locator('#optimizer-step').click();
+    await page.locator('#optimizer-step').click();await page.locator('#optimizer-step').click();await ready();
     const before=await state();
-    await page.locator('#optimizer-view-3d').click();await ready();
-    assert.equal(await state(),before);assert(await page.locator('#optimizer-plot').isHidden());assert(await root.isVisible());
     assert.equal((await dots())[0].x.length,3);
     const expected=M.simulate({method:'momentum'},2);
     assert.deepEqual((await dots())[0].z,expected.map(s=>M.loss(s.theta)));
@@ -113,7 +112,8 @@ const url=process.env.OPTIMIZERS_URL||pathToFileURL(path.join(__dirname,'demos/o
       const original=HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext=function(type,...args){return type.includes('webgl')?null:original.call(this,type,...args);};
     });
-    await fallback.goto(url);await fallback.locator('#optimizer-step').click();
+    await fallback.goto(url);await fallback.waitForSelector('#optimizer-surface-error:not([hidden])');
+    await fallback.locator('#optimizer-step').click();
     const unchanged=await fallback.locator('[data-current-parameters]').getAttribute('data-current-parameters');
     await fallback.locator('#optimizer-view-3d').click();await fallback.waitForSelector('#optimizer-surface-error:not([hidden])');
     assert.match(await fallback.locator('#optimizer-surface-error').textContent(),/WebGL/);
@@ -123,7 +123,7 @@ const url=process.env.OPTIMIZERS_URL||pathToFileURL(path.join(__dirname,'demos/o
 
     const failure=await browser.newPage();
     await failure.route('**/plotly-gl3d-*.min.js',route=>route.abort());
-    await failure.goto(url);await failure.locator('#optimizer-view-3d').click();await failure.waitForSelector('#optimizer-surface-error:not([hidden])');
+    await failure.goto(url);await failure.waitForSelector('#optimizer-surface-error:not([hidden])');
     assert(await failure.locator('#optimizer-plot').isVisible());
     await failure.unroute('**/plotly-gl3d-*.min.js');
     await failure.locator('#optimizer-view-3d').click();await failure.waitForSelector('#optimizer-surface[data-ready="true"]');
@@ -131,7 +131,7 @@ const url=process.env.OPTIMIZERS_URL||pathToFileURL(path.join(__dirname,'demos/o
 
     const touchContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     const touch=await touchContext.newPage(),cdp=await touchContext.newCDPSession(touch);
-    await touch.goto(url);await touch.locator('#optimizer-view-3d').tap();await touch.waitForSelector('#optimizer-surface[data-ready="true"]');
+    await touch.goto(url);await touch.waitForSelector('#optimizer-surface[data-ready="true"]');
     const touchRoot=touch.locator('#optimizer-surface');await touchRoot.scrollIntoViewIfNeeded();
     await touch.locator('#optimizer-play').tap();
     const touchCamera=await touchRoot.evaluate(n=>n.layout.scene.camera);
