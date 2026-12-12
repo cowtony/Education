@@ -112,6 +112,7 @@
     "site/viewer/normalization-glyph.js",
     "site/viewer/operator-glyph.js",
     "site/viewer/optimizers-math.js",
+    "site/viewer/optimizers-landscape.js",
     "site/viewer/optimizers.css",
     "site/viewer/optimizers.js",
     "site/viewer/package.json",
@@ -149,6 +150,9 @@
     "site/viewer/test-multihead-browser.cjs",
     "site/viewer/test-multihead.cjs",
     "site/viewer/test-optimizers.cjs",
+    "site/viewer/test-optimizers-landscape.cjs",
+    "site/viewer/test-optimizers-scenarios-browser.cjs",
+    "site/viewer/test-optimizers-3d-browser.cjs",
     "site/viewer/test-optimizers-browser.cjs",
     "site/viewer/test-recurrent-batch.cjs",
     "site/viewer/test-recurrent-browser.cjs",
@@ -174,7 +178,9 @@
     "site/viewer/vendor/D3-LICENSE",
     "site/viewer/vendor/DAGRE-LICENSE",
     "site/viewer/vendor/GRAPHLIB-LICENSE",
+    "site/viewer/vendor/PLOTLY-LICENSE",
     "site/viewer/vendor/d3.min.js",
-    "site/viewer/vendor/dagre.min.js"
+    "site/viewer/vendor/dagre.min.js",
+    "site/viewer/vendor/plotly-gl3d-4.3.1.min.js"
   ]
 }
