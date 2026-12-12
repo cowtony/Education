@@ -47,7 +47,8 @@ test('All ten checked-in collections build without network or secrets', async ()
   assert.deepEqual(groupCourses(catalog.courses, emptyState()).map(group => group.author), [
     '王树森', '李宏毅', '李沐', '3Blue1Brown', 'Stanford',
   ]);
-  assert.equal(catalog.courses[0].id, 'stanford-cs336');
+  const stanford = groupCourses(catalog.courses, emptyState()).find(group => group.author === 'Stanford');
+  assert.deepEqual(stanford.courses.map(item => item.course.id), ['stanford-cs221', 'stanford-cs336']);
   assert.equal(catalog.courses.find(course => course.id === 'wangshusen-distributed-ml').videos.length, 4);
   assert.equal(catalog.courses.find(course => course.id === 'three-blue-one-brown').videos.length, 10);
   for (const [id, count] of [
