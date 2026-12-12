@@ -35,7 +35,7 @@
       <a class="diagram-link" href="./ml-visualization/">ML Visualization</a>
     </header>
     <aside id="resume-banner" class="resume-banner" aria-label="上次播放" data-player-background hidden>
-      <button id="resume-open" class="resume-open"><svg class="icon" aria-hidden="true"><use href="#icon-play"/></svg><span class="resume-copy"><strong id="resume-title"></strong><span id="resume-detail"></span></span><span class="resume-action">继续</span></button>
+      <button id="resume-open" class="resume-open"><span class="resume-badge" aria-hidden="true"><svg class="icon"><use href="#icon-play"/></svg></span><span class="resume-copy"><span class="resume-kicker">继续学习</span><strong id="resume-title"></strong><span id="resume-detail"></span></span><span class="resume-action" aria-hidden="true">续播</span></button>
       <button id="dismiss-resume" class="dismiss-button" aria-label="关闭本次续播提示"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
     </aside>
     <p id="network-notice" class="notice" data-player-background hidden>已离线</p>
@@ -65,12 +65,14 @@
               <div class="lesson-line"><strong id="lesson-title">选择视频</strong><span id="playback-time">0:00</span></div>
               <div class="progress-track" aria-hidden="true"><span id="progress-fill"></span></div>
               <div class="player-controls" aria-label="播放控制">
-                <button id="backward" class="control-button" aria-label="回退 15 秒" title="回退 15 秒" disabled>−15</button>
-                <button id="play-toggle" class="control-button play-button" aria-label="播放" title="播放" disabled><svg class="icon" aria-hidden="true"><use id="play-symbol" href="#icon-play"/></svg></button>
-                <button id="forward" class="control-button" aria-label="快进 15 秒" title="快进 15 秒" disabled>+15</button>
-                <button id="next-lesson" class="control-button" aria-label="下一讲" title="下一讲" disabled><svg class="icon" aria-hidden="true"><use href="#icon-next"/></svg></button>
-                <label class="rate-control"><span class="sr-only">倍速</span><select id="playback-rate" aria-label="播放倍速" disabled><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></label>
-                <button id="expand-player" class="control-button" aria-label="展开播放器" title="展开播放器" aria-pressed="false"><svg class="icon" aria-hidden="true"><use id="expand-symbol" href="#icon-expand"/></svg></button>
+                <button id="play-toggle" class="control-button play-button" aria-label="播放" title="播放" disabled><svg class="icon" aria-hidden="true"><use id="play-symbol" href="#icon-play"/></svg><span id="play-label" class="play-label">播放</span></button>
+                <div class="secondary-controls">
+                  <button id="backward" class="control-button" aria-label="回退 15 秒" title="回退 15 秒" disabled>−15</button>
+                  <button id="forward" class="control-button" aria-label="快进 15 秒" title="快进 15 秒" disabled>+15</button>
+                  <button id="next-lesson" class="control-button" aria-label="下一讲" title="下一讲" disabled><svg class="icon" aria-hidden="true"><use href="#icon-next"/></svg></button>
+                  <label class="rate-control"><span class="sr-only">倍速</span><select id="playback-rate" aria-label="播放倍速" disabled><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></label>
+                  <button id="expand-player" class="control-button" aria-label="展开播放器" title="展开播放器" aria-pressed="false"><svg class="icon" aria-hidden="true"><use id="expand-symbol" href="#icon-expand"/></svg></button>
+                </div>
               </div>
               <p id="player-message" class="inline-message" role="status" hidden></p><button id="retry-player" class="secondary" hidden>重新连接</button>
               <a id="youtube-link" class="external-video" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" hidden>在 YouTube 打开</a>

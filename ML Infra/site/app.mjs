@@ -98,7 +98,7 @@ function renderNow() {
   const position = currentPosition();
   const saved = currentRecord(store.state, selected.id);
   const index = position?.index ?? 0;
-  const title = selected.videos.find(video => video.id === position?.videoId)?.title || (!position?.videoId ? selected.videos[index]?.title : null);
+  const title = selected.videos.find(video => video.id === position?.videoId)?.title || (!position?.videoId ? selected.videos[index]?.title : null) || session?.videoTitle();
   $('lesson-title').textContent = title || '第 ' + (index + 1) + ' 讲';
   $('playback-time').textContent = formatTime(position?.position || 0) + (position?.duration ? ' / ' + formatTime(position.duration) : '');
   $('progress-fill').style.width = (position?.duration ? Math.min(100, 100 * position.position / position.duration) : 0) + '%';
@@ -108,9 +108,10 @@ function renderNow() {
   $('forward').disabled = !usable;
   $('next-lesson').disabled = index + 1 >= queue().length;
   $('play-toggle').disabled = !!session && (!usable || session.unavailableRequested);
-  const playLabel = session?.state === 1 ? '暂停' : '播放';
+  const playLabel = session?.state === 1 ? '暂停' : (saved || position?.position > 0) ? '继续播放' : '播放';
   $('play-toggle').setAttribute('aria-label', playLabel);
   $('play-toggle').title = playLabel;
+  if ($('play-label')) $('play-label').textContent = playLabel;
   $('play-symbol').setAttribute('href', session?.state === 1 ? '#icon-pause' : '#icon-play');
   const rates = session?.rates() || [];
   if (rates.length && [...$('playback-rate').options].map(option => Number(option.value)).join(',') !== rates.join(',')) {
@@ -208,7 +209,7 @@ function stopSession() {
   session = null;
 }
 
-function selectCourse(id, videoId = null, autoplay = false) {
+function selectCourse(id, videoId = null, autoplay = false, { expand = false } = {}) {
   const course = courses.find(item => item.id === id);
   if (!course) return;
   stopSession();
@@ -225,6 +226,7 @@ function selectCourse(id, videoId = null, autoplay = false) {
   message('player-message', '');
   renderSelected();
   setView('watch');
+  if (expand) void presentation.enter();
   preparePlayer(autoplay);
 }
 
@@ -269,8 +271,7 @@ async function preparePlayer(wantsPlay) {
   mount.id = 'youtube-frame-' + sequence;
   $('youtube-mount').replaceChildren(mount);
   renderNow();
-  try {
-    const YT = await loadYouTube();
+  const mountPlayer = YT => {
     if (sequence !== loadSequence || active.disposed) return;
     readyTimer = setTimeout(() => {
       if (session !== active || active.ready) return;
@@ -280,7 +281,7 @@ async function preparePlayer(wantsPlay) {
     }, 18000);
     const player = new YT.Player(mount.id, {
       width: '100%', height: '100%',
-      playerVars: { playsinline: 1, controls: 1, fs: 1, autoplay: 0, origin: location.origin },
+      playerVars: { playsinline: 1, controls: 1, fs: 1, autoplay: wantsPlay ? 1 : 0, origin: location.origin },
       events: {
         onReady(event) {
           if (session !== active || active.disposed) { event.target.destroy(); return; }
@@ -305,6 +306,11 @@ async function preparePlayer(wantsPlay) {
       },
     });
     active.player = player;
+  };
+  try {
+    // Keep player creation inside the click gesture when the YouTube API is already warm.
+    if (window.YT?.Player) mountPlayer(window.YT);
+    else mountPlayer(await loadYouTube());
   } catch (error) {
     if (sequence !== loadSequence || active.disposed) return;
     message('player-message', error.message);
@@ -319,7 +325,7 @@ function renderResume() {
   if (!latest) return;
   const video = courseVideos(latest.course, store.state).find(item => item.id === latest.record.videoId);
   $('resume-title').textContent = latest.course.title;
-  $('resume-detail').textContent = latest.course.author + ' · ' + (video?.title || '上次的视频') + ' · ' + (latest.record.completed ? '本讲已结束' : formatTime(latest.record.position));
+  $('resume-detail').textContent = latest.course.author + ' · ' + (latest.record.completed ? '本讲已结束' : formatTime(latest.record.position)) + ' · ' + (video?.title || '上次的视频');
 }
 
 function renderLibrary() {
@@ -467,7 +473,7 @@ $('back-to-library').addEventListener('click', () => setView('catalog'));
 $('dismiss-resume').addEventListener('click', () => { resumeDismissed = true; renderResume(); });
 $('resume-open').addEventListener('click', () => {
   const latest = latestPlayback(courses, store.state);
-  if (latest) selectCourse(latest.course.id, null, true);
+  if (latest) selectCourse(latest.course.id, null, true, { expand: true });
 });
 document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click', () => {
   statusFilter = button.dataset.filter;
@@ -554,6 +560,7 @@ async function boot() {
     courses = catalog.courses;
     setView('catalog');
     networkStatus();
+    if (navigator.onLine) loadYouTube().catch(() => {});
     // Local previews should not retain stale development assets.
     if ('serviceWorker' in navigator && !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
       const registration = await navigator.serviceWorker.register('./sw.js', { scope: './' });

@@ -15,6 +15,7 @@ export class PlaybackSession {
     this.disposed = false;
     this.restoring = true;
     this.lastPlayedId = null;
+    this.lastActiveSnapshot = null;
     this.finishedId = null;
     this.state = -1;
     this.plan = null;
@@ -22,8 +23,13 @@ export class PlaybackSession {
     this.lastSavedSnapshot = null;
   }
 
-  cue(index, position) {
+  cue(index, position, autoplay = false) {
     const spec = { index, startSeconds: position };
+    if (autoplay && typeof this.player.loadPlaylist === 'function') {
+      if (this.course.videos.length) this.player.loadPlaylist(this.queue, index, position);
+      else this.player.loadPlaylist({ ...spec, listType: 'playlist', list: this.course.playlistId });
+      return;
+    }
     if (this.course.videos.length) this.player.cuePlaylist(this.queue, index, position);
     else this.player.cuePlaylist({ ...spec, listType: 'playlist', list: this.course.playlistId });
   }
@@ -35,7 +41,8 @@ export class PlaybackSession {
     // For a remote playlist, inspect its current IDs before restoring a saved index.
     const plan = resumePlan(this.course, this.store.state, this.queue, this.explicitIndex, this.requestedVideoId);
     this.plan = this.queue.length ? plan : null;
-    this.cue(this.plan?.index || 0, this.plan?.position || 0);
+    const directPlay = !!(this.plan && this.wantsPlay);
+    this.cue(this.plan?.index || 0, this.plan?.position || 0, directPlay);
     this.notify({ type: 'ready' });
   }
 
@@ -45,6 +52,12 @@ export class PlaybackSession {
       this.queue = [...values];
       this.store.rememberQueue(this.course, values);
     }
+  }
+
+  videoTitle() {
+    if (!this.ready || this.disposed) return '';
+    const title = this.player?.getVideoData?.()?.title;
+    return typeof title === 'string' ? title.trim() : '';
   }
 
   snapshot() {
@@ -66,6 +79,7 @@ export class PlaybackSession {
     const snapshot = this.snapshot();
     // CUED/UNSTARTED time zero must never replace a previous viewing position.
     if (!snapshot || snapshot.videoId !== this.lastPlayedId || ![0, 1, 2, 3].includes(this.state)) return;
+    if (this.state === 1) this.lastActiveSnapshot = snapshot;
     const old = own(this.store.state.courses, this.course.id);
     const record = old && own(old.videos, snapshot.videoId);
     const value = { ...snapshot, completed: completed || this.finishedId === snapshot.videoId || (this.state === 0 && !!record?.completed) };
@@ -100,7 +114,7 @@ export class PlaybackSession {
       // Re-cue by stable video identity after a playlist reorder, without marking it watched.
       if (!this.plan || this.player.getPlaylistIndex() !== desired.index) {
         this.plan = desired;
-        this.cue(desired.index, desired.position);
+        this.cue(desired.index, desired.position, this.wantsPlay);
         this.notify({ type: 'queue', queue: this.queue });
         return;
       }
@@ -113,9 +127,19 @@ export class PlaybackSession {
       this.notify({ type: 'queue', queue: this.queue });
     }
     if (value === 1 && !this.restoring) {
+      this.wantsPlay = false;
       const snapshot = this.snapshot();
       if (snapshot) {
+        // Mobile playlists can advance directly from the tail of a lecture without emitting ENDED (0).
+        const prev = this.lastActiveSnapshot;
+        if (prev && prev.videoId === this.lastPlayedId && snapshot.videoId !== prev.videoId &&
+            snapshot.index === prev.index + 1 && prev.duration > 0 && prev.duration - prev.position <= 10 &&
+            this.finishedId !== prev.videoId) {
+          this.finishedId = prev.videoId;
+          this.store.save(this.course.id, { ...prev, position: prev.duration, completed: true });
+        }
         this.lastPlayedId = snapshot.videoId;
+        this.lastActiveSnapshot = snapshot;
         if (this.finishedId === snapshot.videoId) this.finishedId = null;
         const preferred = this.store.state.settings.rate;
         if (this.rates().includes(preferred) && snapshot.rate !== preferred) this.player.setPlaybackRate(preferred);

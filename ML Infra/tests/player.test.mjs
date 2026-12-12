@@ -217,3 +217,63 @@ test('Speed selection uses supported rates and rejects unsupported choices', () 
   session.dispose();
   assert.deepEqual(session.rates(), []);
 });
+
+test('Direct play uses loadPlaylist when available and preserves progress if autoplay is blocked', () => {
+  const { session, player, store } = setup({ wantsPlay: true });
+  player.loads = [];
+  player.loadPlaylist = (ids, index, startSeconds) => {
+    player.loads.push({ ids, index, startSeconds });
+    player.index = index;
+    player.position = startSeconds;
+  };
+  session.attach(player);
+  assert.equal(player.loads.length, 1);
+  assert.equal(player.loads[0].startSeconds, 90);
+  assert.equal(player.cues.length, 0);
+  // Blocked autoplay stops before state 1 and must not overwrite saved progress.
+  session.wantsPlay = false;
+  session.onState(5);
+  session.save();
+  session.dispose();
+  assert.equal(store.state.courses[course.id].videos[a].position, 100);
+});
+
+test('Auto-advance from the tail of a lecture marks it complete even when ENDED is skipped', () => {
+  const { session, player, store } = setup();
+  session.attach(player);
+  session.onState(5);
+  session.onState(1);
+  player.position = 198;
+  session.save();
+  // Mobile iframe skips state 0 and advances directly to the next video.
+  player.index = 1;
+  player.position = 1;
+  session.onState(1);
+  assert.equal(store.state.courses[course.id].videos[a].completed, true);
+  assert.equal(store.state.courses[course.id].videos[a].everCompleted, true);
+  assert.equal(store.state.courses[course.id].videos[b].position, 1);
+});
+
+test('Skipping early to the next video never marks the unfinished lecture complete', () => {
+  const { session, player, store } = setup();
+  session.attach(player);
+  session.onState(5);
+  session.onState(1);
+  player.position = 120;
+  session.save();
+  player.index = 1;
+  player.position = 0;
+  session.onState(1);
+  assert.equal(store.state.courses[course.id].videos[a].completed, false);
+  assert.equal(store.state.courses[course.id].videos[a].everCompleted, false);
+});
+
+test('Runtime videoTitle falls back cleanly when player exposes getVideoData', () => {
+  const { session, player } = setup();
+  player.getVideoData = () => ({ title: '  Live Lecture Title  ' });
+  assert.equal(session.videoTitle(), '');
+  session.attach(player);
+  assert.equal(session.videoTitle(), 'Live Lecture Title');
+  session.dispose();
+  assert.equal(session.videoTitle(), '');
+});

@@ -50,6 +50,18 @@ test('All ten checked-in collections build without network or secrets', async ()
   assert.equal(catalog.courses[0].id, 'stanford-cs336');
   assert.equal(catalog.courses.find(course => course.id === 'wangshusen-distributed-ml').videos.length, 4);
   assert.equal(catalog.courses.find(course => course.id === 'three-blue-one-brown').videos.length, 10);
+  for (const [id, count] of [
+    ['hungyi-ml-2021', 40],
+    ['hungyi-ml-2022', 13],
+    ['stanford-cs336', 17],
+    ['stanford-cs221', 60],
+    ['dive-into-deep-learning', 97],
+  ]) {
+    const item = catalog.courses.find(course => course.id === id);
+    assert.equal(item.videos.length, count, id + ' video count');
+    assert.ok(item.videos.every(video => video.title.trim().length > 0), id + ' titles');
+  }
+  assert.ok(catalog.courses.every(course => course.videos.length > 0));
   const wang = groupCourses(catalog.courses, emptyState()).find(group => group.author === '王树森');
   assert.deepEqual(wang.courses.map(item => [item.course.id, item.course.videos.length]), [
     ['wangshusen-recommender-systems', 45],

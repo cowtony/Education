@@ -93,17 +93,20 @@ test('UI flow: authors first, quiet resume banner, independent video history, no
   class Player {
     constructor(_, spec) {
       this.events = spec.events;
+      this.playerVars = spec.playerVars;
       this.ids = [];
       this.index = 0;
       this.time = 0;
       this.rate = 1;
       this.plays = 0;
+      this.loads = 0;
       this.state = -1;
       players.push(this);
       queueMicrotask(() => this.events.onReady({ target: this }));
     }
     emit(state) { this.state = state; this.events.onStateChange({ data: state }); }
     cuePlaylist(ids, index, time) { this.ids = ids; this.index = index; this.time = time; queueMicrotask(() => this.emit(5)); }
+    loadPlaylist(ids, index, time) { this.loads++; this.plays++; this.ids = ids; this.index = index; this.time = time; queueMicrotask(() => this.emit(1)); }
     getPlaylist() { return this.ids; }
     getPlaylistIndex() { return this.index; }
     getVideoUrl() { return 'https://www.youtube.com/watch?v=' + this.ids[this.index]; }
@@ -160,25 +163,30 @@ test('UI flow: authors first, quiet resume banner, independent video history, no
   await stanford.children[1].children[1].click();
   await settle();
   assert.equal($('watch-view').hidden, false);
+  assert.equal($('player-stage').classList.contains('is-expanded'), false);
+  assert.equal(players.at(-1).playerVars.autoplay, 0);
   assert.equal(players.at(-1).plays, 0);
   assert.equal($('player-message').hidden, true);
   players.at(-1).events.onAutoplayBlocked();
   assert.equal($('player-message').hidden, true);
   assert.equal($('play-toggle').attributes.get('aria-label'), '播放');
+  assert.equal($('play-label').textContent, '播放');
   assert.equal($('course-resources').open, false);
   assert.equal(JSON.parse(values.get(STORAGE_KEY)).courses['course-two'], undefined);
   await $('back-to-library').click();
   assert.equal($('resume-title').textContent, 'CS336');
   assert.equal($('author-list').children.find(group => group.children[0].textContent.includes('Stanford')).open, true);
   await $('resume-open').click();
-  await settle();
-  assert.equal(players.at(-1).time, 70);
-  assert.equal(players.at(-1).plays, 1);
-  await $('expand-player').click();
   assert.equal(document.body.classList.contains('player-expanded'), true);
   assert.equal($('player-stage').classList.contains('is-expanded'), true);
   assert.equal($('catalog-view').inert, true);
   assert.equal(document.documentElement.style.overflow, 'hidden');
+  await settle();
+  assert.equal(players.at(-1).playerVars.autoplay, 1);
+  assert.equal(players.at(-1).loads, 1);
+  assert.equal(players.at(-1).time, 70);
+  assert.equal(players.at(-1).plays, 1);
+  assert.equal($('play-label').textContent, '暂停');
   assert.equal($('playback-rate').disabled, false);
   $('playback-rate').value = '1.5';
   await $('playback-rate').emit('change');
