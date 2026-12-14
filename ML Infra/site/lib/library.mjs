@@ -1,4 +1,4 @@
-import { own, currentRecord, formatTime } from './model.mjs';
+import { own, currentRecord, formatTime, formatDuration } from './model.mjs';
 
 const AUTHOR_POSITION = new Map([['王树森', 0], ['李宏毅', 1], ['Stanford', 3]]);
 
@@ -8,13 +8,15 @@ export function courseQueue(course, state) {
   return saved?.source === course.playlistId ? [...saved.ids] : [];
 }
 
-export function videoProgress(record) {
-  if (!record) return { status: '未开始', time: '', percent: 0, completed: false };
+export function videoProgress(record, fallbackDuration = 0) {
+  const knownDuration = fallbackDuration > 0 ? fallbackDuration : 0;
+  if (!record) return { status: '未开始', time: knownDuration ? formatTime(knownDuration) : '', percent: 0, completed: false };
   const completed = record.completed || !!record.everCompleted;
-  const percent = record.duration > 0 ? Math.min(100, Math.floor(record.position / record.duration * 100)) : null;
+  const duration = record.duration > 0 ? record.duration : knownDuration;
+  const percent = duration > 0 ? Math.min(100, Math.floor(record.position / duration * 100)) : null;
   return {
     status: completed ? '已完成' : '学习中',
-    time: formatTime(record.position) + (record.duration > 0 ? ' / ' + formatTime(record.duration) : ''),
+    time: formatTime(record.position) + (duration > 0 ? ' / ' + formatTime(duration) : ''),
     percent, completed,
   };
 }
@@ -29,25 +31,55 @@ export function courseVideos(course, state) {
       .sort((a, b) => (a.index ?? Infinity) - (b.index ?? Infinity) || a.id.localeCompare(b.id));
   return entries.map(({ id, index }) => {
     const record = own(records, id);
+    const meta = course.videos.find(video => video.id === id);
     return {
-      id, index, record, progress: videoProgress(record),
-      title: course.videos.find(video => video.id === id)?.title || (index !== null ? '第 ' + (index + 1) + ' 讲' : '视频 ' + id),
+      id, index, record, duration: meta?.duration || 0,
+      progress: videoProgress(record, meta?.duration || 0),
+      title: meta?.title || (index !== null ? '第 ' + (index + 1) + ' 讲' : '视频 ' + id),
     };
   });
 }
 
 export function courseProgress(course, state) {
   const ids = courseQueue(course, state);
+  const uniqueIds = ids.length ? [...new Set(ids)] : [];
   const records = own(state.courses, course.id)?.videos || {};
-  const relevant = ids.length ? [...new Set(ids)].map(id => own(records, id)).filter(Boolean) : Object.values(records);
+  const metaById = new Map(course.videos.map(video => [video.id, video]));
+  const relevant = uniqueIds.length ? uniqueIds.map(id => own(records, id)).filter(Boolean) : Object.values(records);
   const completed = relevant.filter(record => record.completed || record.everCompleted).length;
-  const total = ids.length ? new Set(ids).size : null;
-  return {
-    started: relevant.length, completed, total,
-    finished: total !== null && completed === total,
-    percent: total !== null ? Math.floor(completed / total * 100) : null,
-    label: total !== null ? completed + ' / ' + total + ' 已看' : relevant.length ? relevant.length + ' 个观看记录' : 'YouTube 合集',
-  };
+  const total = uniqueIds.length || null;
+
+  let watchedSeconds = 0;
+  let totalSeconds = uniqueIds.length ? 0 : null;
+  if (uniqueIds.length) {
+    for (const id of uniqueIds) {
+      const record = own(records, id);
+      const metaDuration = metaById.get(id)?.duration || 0;
+      const duration = record?.duration > 0 ? record.duration : metaDuration;
+      if (duration > 0 && totalSeconds !== null) totalSeconds += duration;
+      else totalSeconds = null;
+      if (record) {
+        const done = record.completed || !!record.everCompleted;
+        watchedSeconds += done && duration > 0 ? duration : (duration > 0 ? Math.min(record.position, duration) : record.position);
+      }
+    }
+  } else {
+    for (const record of relevant) {
+      const done = record.completed || !!record.everCompleted;
+      watchedSeconds += done && record.duration > 0 ? record.duration : (record.duration > 0 ? Math.min(record.position, record.duration) : record.position);
+    }
+  }
+  watchedSeconds = Math.floor(watchedSeconds);
+  const finished = total !== null && completed === total;
+  const timeLabel = totalSeconds !== null
+    ? formatDuration(watchedSeconds) + ' / ' + formatDuration(totalSeconds)
+    : watchedSeconds > 0 ? '已看 ' + formatDuration(watchedSeconds) : '';
+  const percent = totalSeconds !== null && totalSeconds > 0
+    ? (finished ? 100 : Math.min(100, Math.floor(watchedSeconds / totalSeconds * 100)))
+    : total !== null ? Math.floor(completed / total * 100) : null;
+  const countLabel = total !== null ? completed + ' / ' + total + ' 已看' : relevant.length ? relevant.length + ' 个观看记录' : 'YouTube 合集';
+  const label = timeLabel ? countLabel + ' · ' + timeLabel : countLabel;
+  return { started: relevant.length, completed, total, watchedSeconds, totalSeconds, timeLabel, finished, percent, label };
 }
 
 export function groupCourses(courses, state, query = '', filter = 'all') {

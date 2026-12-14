@@ -11,10 +11,10 @@ order: 20
 
 ## Videos
 
-- [Basics and MapReduce](https://youtu.be/gVcnOe6_c6Q)
-- [Parameter Server and Decentralized Network](https://youtu.be/Aga2Lxp3G7M)
-- [Mirrored Strategy and Ring All-Reduce](https://youtu.be/rj-hjS5L8Bw)
-- [Federated Learning](https://youtu.be/STxtRucv_zo)
+- [Basics and MapReduce](https://youtu.be/gVcnOe6_c6Q) · 25:25
+- [Parameter Server and Decentralized Network](https://youtu.be/Aga2Lxp3G7M) · 17:25
+- [Mirrored Strategy and Ring All-Reduce](https://youtu.be/rj-hjS5L8Bw) · 24:55
+- [Federated Learning](https://youtu.be/STxtRucv_zo) · 37:01
 
 ## Resources
 

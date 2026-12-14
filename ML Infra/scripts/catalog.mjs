@@ -20,6 +20,19 @@ export function parseYouTube(input) {
   return { videoId, playlistId };
 }
 
+function parseDuration(input) {
+  const parts = input.split(':').map(Number);
+  if (parts.length < 2 || parts.length > 3 || parts.some(n => !Number.isInteger(n) || n < 0)) {
+    throw new Error('Invalid video duration: ' + input);
+  }
+  const [first, second, third] = parts;
+  if (parts.length === 2 && second >= 60) throw new Error('Invalid video duration: ' + input);
+  if (parts.length === 3 && (second >= 60 || third >= 60)) throw new Error('Invalid video duration: ' + input);
+  const seconds = parts.reduce((acc, value) => acc * 60 + value, 0);
+  if (seconds <= 0) throw new Error('Invalid video duration: ' + input);
+  return seconds;
+}
+
 function httpsLink(input) {
   const url = new URL(input);
   if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Expected a public HTTPS link');
@@ -55,14 +68,17 @@ export function parseCourse(markdown, filename) {
     if (!section && line.trim()) description.push(line.trim());
     if (section !== 'Videos' && section !== 'Resources') continue;
     if (!line.trim()) continue;
-    const link = line.match(/^- \[([^\]]+)\]\((https:\/\/[^\s]+)\)$/);
+    const link = section === 'Videos'
+      ? line.match(/^- \[([^\]]+)\]\((https:\/\/[^\s)]+)\)(?:\s+·\s+(\d+:\d{2}(?::\d{2})?))?$/)
+      : line.match(/^- \[([^\]]+)\]\((https:\/\/[^\s]+)\)$/);
     if (!link) throw new Error(filename + ': expected a Markdown link: ' + line);
     if (section === 'Resources') resources.push({ title: link[1], url: httpsLink(link[2]) });
     else {
       const { videoId } = parseYouTube(link[2]);
       if (!videoId) throw new Error(filename + ': Videos must contain individual videos');
       if (videos.some(video => video.id === videoId)) throw new Error(filename + ': duplicate video');
-      videos.push({ id: videoId, title: link[1] });
+      const duration = link[3] ? parseDuration(link[3]) : 0;
+      videos.push(duration ? { id: videoId, title: link[1], duration } : { id: videoId, title: link[1] });
     }
   }
   if (!videos.length && !playlistId) throw new Error(filename + ': no playable source');

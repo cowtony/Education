@@ -142,3 +142,35 @@ test('Invalid cached playlists are rejected without discarding valid legacy stat
   state.queues[remote.id].ids = [a];
   assert.equal(normalizeState(state).queues[remote.id].ids[0], a);
 });
+
+test('Course progress tracks watched and total duration when all lecture durations are known', () => {
+  const timed = {
+    ...first,
+    videos: [{ id: a, title: 'First', duration: 1800 }, { id: b, title: 'Second', duration: 3600 }],
+  };
+  const empty = courseProgress(timed, emptyState());
+  assert.equal(empty.watchedSeconds, 0);
+  assert.equal(empty.totalSeconds, 5400);
+  assert.equal(empty.timeLabel, '0m / 1h 30m');
+  assert.equal(empty.label, '0 / 2 已看 · 0m / 1h 30m');
+  assert.equal(courseVideos(timed, emptyState())[0].progress.time, '30:00');
+
+  let state = recordProgress(emptyState(), timed.id, { videoId: a, position: 900, duration: 1800, rate: 1, index: 0, completed: false }, 100);
+  const partial = courseProgress(timed, state);
+  assert.equal(partial.watchedSeconds, 900);
+  assert.equal(partial.timeLabel, '15m / 1h 30m');
+  assert.equal(partial.percent, 16);
+
+  // Rewatching a completed video keeps its full duration in watchedSeconds.
+  state = recordProgress(state, timed.id, { videoId: a, position: 1800, duration: 1800, rate: 1, index: 0, completed: true }, 200);
+  state = recordProgress(state, timed.id, { videoId: a, position: 120, duration: 1800, rate: 1, index: 0, completed: false }, 300);
+  const rewatching = courseProgress(timed, state);
+  assert.equal(rewatching.watchedSeconds, 1800);
+  assert.equal(rewatching.timeLabel, '30m / 1h 30m');
+  assert.equal(rewatching.percent, 33);
+
+  // Missing duration on any video refuses to invent a totalSeconds.
+  const incomplete = { ...timed, videos: [{ id: a, title: 'First', duration: 1800 }, { id: b, title: 'Second' }] };
+  assert.equal(courseProgress(incomplete, state).totalSeconds, null);
+  assert.equal(courseProgress(incomplete, state).timeLabel, '已看 30m');
+});

@@ -73,9 +73,11 @@ test('Player toolbar lives inside the expandable stage and explanatory copy is n
     if (!selfClosing && !voidTags.has(tag)) stack.push({ tag, id });
   }
   assert.equal(stack.length, 0);
-  for (const id of ['youtube-mount', 'play-toggle', 'next-lesson', 'playback-rate', 'expand-player']) {
-    assert.ok(parents.get(id).includes('player-stage'), id + ' must stay available when expanded');
+  for (const id of ['youtube-mount', 'play-toggle', 'next-lesson', 'playback-rate']) {
+    assert.ok(parents.get(id).includes('player-stage'), id + ' must live inside player-stage');
   }
+  assert.ok(!parents.has('expand-player'), 'No duplicate fullscreen button competing with YouTube');
+  assert.ok(!html.includes('resume-action'), 'Resume banner must not contain a nested fake button');
   assert.ok(!parents.get('course-resources').includes('player-stage'));
   assert.ok(parents.get('course-description').includes('course-resources'));
   for (const id of ['transport-state', 'save-label', 'queue-hint', 'storage-label']) assert.ok(!parents.has(id));

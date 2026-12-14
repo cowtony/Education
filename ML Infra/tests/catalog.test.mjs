@@ -28,6 +28,10 @@ test('Markdown parses human-readable video and resource links', () => {
   assert.equal(course.markdown, 'collections/test.md');
   assert.equal(course.resources[0].url, 'https://example.com/notes');
   assert.equal(parseCourse(markdown.replaceAll('\n', '\r\n'), 'test.md').id, course.id);
+  const timed = parseCourse(markdown.replace('(https://youtu.be/aircAruvnKk)', '(https://youtu.be/aircAruvnKk) · 1:02:05'), 'timed.md');
+  assert.equal(timed.videos[0].duration, 3725);
+  assert.throws(() => parseCourse(markdown.replace('(https://youtu.be/aircAruvnKk)', '(https://youtu.be/aircAruvnKk) · 1:65'), 'bad.md'));
+  assert.throws(() => parseCourse(markdown.replace('(https://youtu.be/aircAruvnKk)', '(https://youtu.be/aircAruvnKk) · 0:00'), 'zero.md'));
 });
 
 test('Catalog validation catches typo, duplicate IDs, broken links, and missing sources', () => {
@@ -63,6 +67,7 @@ test('All ten checked-in collections build without network or secrets', async ()
     assert.ok(item.videos.every(video => video.title.trim().length > 0), id + ' titles');
   }
   assert.ok(catalog.courses.every(course => course.videos.length > 0));
+  assert.ok(catalog.courses.every(course => course.videos.every(video => Number.isInteger(video.duration) && video.duration > 0)));
   const wang = groupCourses(catalog.courses, emptyState()).find(group => group.author === '王树森');
   assert.deepEqual(wang.courses.map(item => [item.course.id, item.course.videos.length]), [
     ['wangshusen-recommender-systems', 45],

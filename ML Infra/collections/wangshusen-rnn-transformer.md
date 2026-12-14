@@ -11,19 +11,19 @@ order: 18
 
 ## Videos
 
-- [RNN · 数据处理基础](https://youtu.be/NWcShtqr8kc)
-- [RNN · 文本处理与词嵌入](https://youtu.be/6_2_2CPB97s)
-- [RNN · Simple RNN 模型](https://youtu.be/Cc4ENs6BHQw)
-- [RNN · LSTM 模型](https://youtu.be/vTouAvxlphc)
-- [RNN · 多层 RNN、双向 RNN 与预训练](https://youtu.be/pzWHk_M23a0)
-- [RNN · Text Generation 自动文本生成](https://youtu.be/10cjvcrU_ZU)
-- [RNN · 机器翻译与 Seq2Seq 模型](https://youtu.be/gxXJ58LR684)
-- [RNN · Attention 注意力机制](https://youtu.be/XhWdv7ghmQQ)
-- [RNN · Self-Attention 自注意力机制](https://youtu.be/Vr4UNt7X6Gw)
-- [Transformer · 剥离 RNN，保留 Attention](https://youtu.be/aButdUV0dxI)
-- [Transformer · 从 Attention 层到 Transformer 网络](https://youtu.be/aJRsr39F4dI)
-- [Transformer · BERT 预训练模型](https://youtu.be/UlC6AjQWao8)
-- [Transformer · Vision Transformer / ViT](https://youtu.be/BbzOZ9THriY)
+- [RNN · 数据处理基础](https://youtu.be/NWcShtqr8kc) · 10:57
+- [RNN · 文本处理与词嵌入](https://youtu.be/6_2_2CPB97s) · 16:12
+- [RNN · Simple RNN 模型](https://youtu.be/Cc4ENs6BHQw) · 20:50
+- [RNN · LSTM 模型](https://youtu.be/vTouAvxlphc) · 13:01
+- [RNN · 多层 RNN、双向 RNN 与预训练](https://youtu.be/pzWHk_M23a0) · 12:15
+- [RNN · Text Generation 自动文本生成](https://youtu.be/10cjvcrU_ZU) · 23:24
+- [RNN · 机器翻译与 Seq2Seq 模型](https://youtu.be/gxXJ58LR684) · 19:37
+- [RNN · Attention 注意力机制](https://youtu.be/XhWdv7ghmQQ) · 16:51
+- [RNN · Self-Attention 自注意力机制](https://youtu.be/Vr4UNt7X6Gw) · 7:16
+- [Transformer · 剥离 RNN，保留 Attention](https://youtu.be/aButdUV0dxI) · 24:06
+- [Transformer · 从 Attention 层到 Transformer 网络](https://youtu.be/aJRsr39F4dI) · 14:32
+- [Transformer · BERT 预训练模型](https://youtu.be/UlC6AjQWao8) · 11:26
+- [Transformer · Vision Transformer / ViT](https://youtu.be/BbzOZ9THriY) · 13:08
 
 ## Resources
 

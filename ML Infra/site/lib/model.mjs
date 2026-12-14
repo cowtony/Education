@@ -138,6 +138,17 @@ export function formatTime(seconds) {
   return hours ? hours + ':' + String(minutes).padStart(2, '0') + ':' + tail : minutes + ':' + tail;
 }
 
+export function formatDuration(seconds) {
+  const value = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+  if (value === 0) return '0m';
+  if (value < 60) return '<1m';
+  const totalMinutes = Math.floor(value / 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (!hours) return minutes + 'm';
+  return minutes ? hours + 'h ' + minutes + 'm' : hours + 'h';
+}
+
 export function youtubeLink(course, record) {
   const videoId = record?.videoId || course.videos[0]?.id;
   const url = new URL(videoId ? 'https://www.youtube.com/watch' : 'https://www.youtube.com/playlist');

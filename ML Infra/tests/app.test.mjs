@@ -163,7 +163,7 @@ test('UI flow: authors first, quiet resume banner, independent video history, no
   await stanford.children[1].children[1].click();
   await settle();
   assert.equal($('watch-view').hidden, false);
-  assert.equal($('player-stage').classList.contains('is-expanded'), false);
+  assert.equal(elements.has('expand-player'), false);
   assert.equal(players.at(-1).playerVars.autoplay, 0);
   assert.equal(players.at(-1).plays, 0);
   assert.equal($('player-message').hidden, true);
@@ -177,10 +177,9 @@ test('UI flow: authors first, quiet resume banner, independent video history, no
   assert.equal($('resume-title').textContent, 'CS336');
   assert.equal($('author-list').children.find(group => group.children[0].textContent.includes('Stanford')).open, true);
   await $('resume-open').click();
-  assert.equal(document.body.classList.contains('player-expanded'), true);
-  assert.equal($('player-stage').classList.contains('is-expanded'), true);
-  assert.equal($('catalog-view').inert, true);
-  assert.equal(document.documentElement.style.overflow, 'hidden');
+  assert.equal($('watch-view').hidden, false);
+  assert.equal(document.body.classList.contains('player-expanded'), false);
+  assert.equal($('player-stage').classList.contains('is-expanded'), false);
   await settle();
   assert.equal(players.at(-1).playerVars.autoplay, 1);
   assert.equal(players.at(-1).loads, 1);
@@ -196,12 +195,6 @@ test('UI flow: authors first, quiet resume banner, independent video history, no
   await settle();
   const player = players.at(-1);
   assert.equal(player.rate, 1.5);
-  assert.equal($('player-stage').classList.contains('is-expanded'), true);
-  await $('expand-player').click();
-  assert.equal(document.body.classList.contains('player-expanded'), false);
-  assert.equal($('catalog-view').inert, false);
-  assert.equal(document.documentElement.style.overflow, '');
-  assert.equal($('expand-player').focused, true);
   player.time = 35;
   player.emit(2);
   const saved = JSON.parse(values.get(STORAGE_KEY));

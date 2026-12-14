@@ -1,8 +1,7 @@
 import { ProgressStore, STORAGE_KEY } from './lib/storage.mjs';
-import { currentRecord, formatTime, youtubeLink, own } from './lib/model.mjs';
+import { currentRecord, formatTime, formatDuration, youtubeLink, own } from './lib/model.mjs';
 import { loadYouTube } from './lib/youtube.mjs';
 import { PlaybackSession } from './lib/player.mjs';
-import { PlayerPresentation } from './lib/presentation.mjs';
 import { courseQueue, courseVideos, courseProgress, groupCourses, latestPlayback, videoProgress } from './lib/library.mjs';
 
 const $ = id => document.getElementById(id);
@@ -45,28 +44,6 @@ let queueSignature = '';
 let lessonRows = [];
 const expandedAuthors = new Set();
 const expandedProgress = new Set();
-let wasExpanded = false;
-let pageOverflow = '';
-const presentation = new PlayerPresentation({
-  host: $('player-stage'), document, orientation: window.screen?.orientation,
-  onChange({ open, pending }) {
-    if (open && !wasExpanded) {
-      pageOverflow = document.documentElement.style.overflow;
-      document.documentElement.style.overflow = 'hidden';
-    } else if (!open && wasExpanded) document.documentElement.style.overflow = pageOverflow;
-    document.body.classList.toggle('player-expanded', open);
-    $('player-stage').classList.toggle('is-expanded', open);
-    document.querySelectorAll('[data-player-background]').forEach(element => { element.inert = open; });
-    $('expand-player').setAttribute('aria-pressed', String(open));
-    $('expand-player').setAttribute('aria-busy', String(pending));
-    $('expand-player').setAttribute('aria-label', open ? '收起播放器' : '展开播放器');
-    $('expand-player').title = open ? '收起播放器' : '展开播放器';
-    $('expand-symbol').setAttribute('href', open ? '#icon-collapse' : '#icon-expand');
-    if (!open && wasExpanded && view === 'watch') $('expand-player').focus();
-    wasExpanded = open;
-  },
-});
-
 function message(id, text) {
   $(id).textContent = text;
   $(id).hidden = !text;
@@ -134,7 +111,7 @@ function lessonRow(course, video, track = false) {
   const status = make('span', '', video.progress.status);
   const time = make('span', '', video.progress.time);
   status.hidden = !video.record;
-  info.hidden = !video.record;
+  info.hidden = !video.record && !video.progress.time;
   info.append(status, time);
   const bar = progressBar(video.progress.percent);
   bar.hidden = !video.record || video.progress.percent === null;
@@ -143,7 +120,7 @@ function lessonRow(course, video, track = false) {
   button.append(make('span', 'lesson-number', number), copy, marker);
   button.addEventListener('click', () => selectCourse(course.id, video.id, true));
   item.append(button);
-  if (track) lessonRows.push({ id: video.id, button, status, time, info, bar, marker: marker.firstElementChild });
+  if (track) lessonRows.push({ id: video.id, duration: video.duration || 0, button, status, time, info, bar, marker: marker.firstElementChild });
   return item;
 }
 
@@ -153,11 +130,11 @@ function updateLessonRows() {
   const activeId = currentPosition()?.videoId;
   for (const row of lessonRows) {
     const record = own(records, row.id);
-    const progress = videoProgress(record);
+    const progress = videoProgress(record, row.duration);
     row.button.setAttribute('aria-current', String(row.id === activeId));
     row.status.textContent = progress.status;
     row.status.hidden = !record;
-    row.info.hidden = !record;
+    row.info.hidden = !record && !progress.time;
     row.time.textContent = progress.time;
     row.bar.hidden = !record || progress.percent === null;
     row.bar.firstElementChild.style.width = (progress.percent || 0) + '%';
@@ -209,7 +186,7 @@ function stopSession() {
   session = null;
 }
 
-function selectCourse(id, videoId = null, autoplay = false, { expand = false } = {}) {
+function selectCourse(id, videoId = null, autoplay = false) {
   const course = courses.find(item => item.id === id);
   if (!course) return;
   stopSession();
@@ -226,7 +203,6 @@ function selectCourse(id, videoId = null, autoplay = false, { expand = false } =
   message('player-message', '');
   renderSelected();
   setView('watch');
-  if (expand) void presentation.enter();
   preparePlayer(autoplay);
 }
 
@@ -377,7 +353,8 @@ function renderData() {
   const videos = records.reduce((count, course) => count + Object.keys(course.videos).length, 0);
   $('backup-summary').textContent = videos ? records.length + ' 门课程 · ' + videos + ' 个视频' : '暂无记录';
   const completed = records.reduce((count, course) => count + Object.values(course.videos).filter(record => record.completed || record.everCompleted).length, 0);
-  $('progress-overview').textContent = records.length + ' 门课程 · ' + completed + ' 个视频已完成';
+  const totalWatched = courses.reduce((sum, course) => sum + courseProgress(course, store.state).watchedSeconds, 0);
+  $('progress-overview').textContent = records.length + ' 门课程 · ' + completed + ' 个已完成' + (totalWatched ? ' · 已看 ' + formatDuration(totalWatched) : '');
   const entries = courses.map(course => ({ course, record: currentRecord(store.state, course.id) })).filter(item => item.record).sort((a, b) => b.record.updatedAt - a.record.updatedAt);
   $('empty-progress').hidden = entries.length !== 0;
   $('progress-courses').replaceChildren();
@@ -411,10 +388,7 @@ function renderData() {
 }
 
 function setView(next) {
-  if (view === 'watch' && next !== 'watch') {
-    session?.pause();
-    void presentation.exit();
-  }
+  if (view === 'watch' && next !== 'watch') session?.pause();
   view = next;
   for (const name of ['watch', 'catalog', 'data']) $(name + '-view').hidden = name !== next;
   document.querySelectorAll('[data-view]').forEach(button => {
@@ -463,7 +437,6 @@ $('playback-rate').addEventListener('change', event => {
   showStorage();
   renderNow();
 });
-$('expand-player').addEventListener('click', () => presentation.toggle());
 $('rewind-setting').addEventListener('change', event => {
   store.settings({ rewind: Number(event.target.value) });
   showStorage();
@@ -473,7 +446,7 @@ $('back-to-library').addEventListener('click', () => setView('catalog'));
 $('dismiss-resume').addEventListener('click', () => { resumeDismissed = true; renderResume(); });
 $('resume-open').addEventListener('click', () => {
   const latest = latestPlayback(courses, store.state);
-  if (latest) selectCourse(latest.course.id, null, true, { expand: true });
+  if (latest) selectCourse(latest.course.id, null, true);
 });
 document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click', () => {
   statusFilter = button.dataset.filter;

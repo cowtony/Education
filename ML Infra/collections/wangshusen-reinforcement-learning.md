@@ -11,27 +11,27 @@ order: 22
 
 ## Videos
 
-- [Overview · Reinforcement Learning](https://youtu.be/vmkRMvhCW5c)
-- [Overview · Value-Based Learning](https://youtu.be/jflq6vNcZyA)
-- [Overview · Policy-Based Learning](https://youtu.be/qI0vyfR2_Rc)
-- [Overview · Actor-Critic Methods](https://youtu.be/xjd7Jq9wPQY)
-- [Overview · AlphaGo](https://youtu.be/zHojAp5vkRE)
-- [TD Learning · Sarsa](https://youtu.be/-cYWdUubB6Q)
-- [TD Learning · Q-learning](https://youtu.be/Ymy2w3DGn2U)
-- [TD Learning · Multi-Step TD Target](https://youtu.be/UqTP138IATc)
-- [Value-Based Learning · Experience Replay & Prioritized ER](https://youtu.be/rhslMPmj7SY)
-- [Value-Based Learning · Overestimation, Target Network & Double DQN](https://youtu.be/X2-56QN79zc)
-- [Value-Based Learning · Dueling Networks](https://youtu.be/DBux6cA0EoM)
-- [Policy Gradient · Policy Gradient with Baseline](https://youtu.be/yNEqbptitZs)
-- [Policy Gradient · REINFORCE with Baseline](https://youtu.be/Ob78ADXTQNo)
-- [Policy Gradient · Advantage Actor-Critic / A2C](https://youtu.be/mtT4TSGSon8)
-- [Policy Gradient · REINFORCE versus A2C](https://youtu.be/hN9WMIMMeAI)
-- [Policy-Based Learning · Trust-Region Policy Optimization / TRPO](https://youtu.be/fcSYiyvPjm4)
-- [Continuous Control · Discrete versus Continuous Control](https://youtu.be/rRIjgdxSvg8)
-- [Continuous Control · Deterministic Policy Gradient / DPG](https://youtu.be/cmWejKRWLA8)
-- [Continuous Control · Stochastic Policy Gradient](https://youtu.be/McqFyl_W5Wc)
-- [Multi-Agent RL · Basics and Challenges](https://youtu.be/KN-XMQFTD0o)
-- [Multi-Agent RL · Centralized versus Decentralized](https://youtu.be/0HV1hsjd1y8)
+- [Overview · Reinforcement Learning](https://youtu.be/vmkRMvhCW5c) · 40:01
+- [Overview · Value-Based Learning](https://youtu.be/jflq6vNcZyA) · 28:12
+- [Overview · Policy-Based Learning](https://youtu.be/qI0vyfR2_Rc) · 22:52
+- [Overview · Actor-Critic Methods](https://youtu.be/xjd7Jq9wPQY) · 23:40
+- [Overview · AlphaGo](https://youtu.be/zHojAp5vkRE) · 53:42
+- [TD Learning · Sarsa](https://youtu.be/-cYWdUubB6Q) · 10:55
+- [TD Learning · Q-learning](https://youtu.be/Ymy2w3DGn2U) · 8:32
+- [TD Learning · Multi-Step TD Target](https://youtu.be/UqTP138IATc) · 6:35
+- [Value-Based Learning · Experience Replay & Prioritized ER](https://youtu.be/rhslMPmj7SY) · 14:18
+- [Value-Based Learning · Overestimation, Target Network & Double DQN](https://youtu.be/X2-56QN79zc) · 19:42
+- [Value-Based Learning · Dueling Networks](https://youtu.be/DBux6cA0EoM) · 15:10
+- [Policy Gradient · Policy Gradient with Baseline](https://youtu.be/yNEqbptitZs) · 9:48
+- [Policy Gradient · REINFORCE with Baseline](https://youtu.be/Ob78ADXTQNo) · 11:25
+- [Policy Gradient · Advantage Actor-Critic / A2C](https://youtu.be/mtT4TSGSon8) · 18:45
+- [Policy Gradient · REINFORCE versus A2C](https://youtu.be/hN9WMIMMeAI) · 7:43
+- [Policy-Based Learning · Trust-Region Policy Optimization / TRPO](https://youtu.be/fcSYiyvPjm4) · 29:26
+- [Continuous Control · Discrete versus Continuous Control](https://youtu.be/rRIjgdxSvg8) · 4:21
+- [Continuous Control · Deterministic Policy Gradient / DPG](https://youtu.be/cmWejKRWLA8) · 15:49
+- [Continuous Control · Stochastic Policy Gradient](https://youtu.be/McqFyl_W5Wc) · 20:32
+- [Multi-Agent RL · Basics and Challenges](https://youtu.be/KN-XMQFTD0o) · 18:36
+- [Multi-Agent RL · Centralized versus Decentralized](https://youtu.be/0HV1hsjd1y8) · 18:36
 
 ## Resources
 
