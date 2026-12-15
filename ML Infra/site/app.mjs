@@ -11,6 +11,21 @@ const make = (tag, className, text) => {
   if (text !== undefined) element.textContent = text;
   return element;
 };
+const AUTHOR_ICONS = {
+  Stanford: './assets/author-stanford.svg',
+  '3Blue1Brown': './assets/author-3blue1brown.svg',
+};
+function authorMark(author) {
+  const src = own(AUTHOR_ICONS, author);
+  if (!src) return icon('folder');
+  const img = make('img', 'author-icon');
+  img.src = src;
+  img.alt = '';
+  img.width = 24;
+  img.height = 24;
+  img.setAttribute('aria-hidden', 'true');
+  return img;
+}
 function icon(name, className = '') {
   const element = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   element.setAttribute('class', 'icon ' + className);
@@ -315,7 +330,7 @@ function renderLibrary() {
     const copy = make('span', 'author-copy');
     const started = group.courses.filter(item => item.progress.started && !item.progress.finished).length;
     copy.append(make('span', 'author-name', group.author), make('span', 'author-meta', group.courses.length + ' 个系列' + (started ? ' · ' + started + ' 个学习中' : '')));
-    summary.append(icon('folder'), copy, icon('chevron', 'chevron'));
+    summary.append(authorMark(group.author), copy, icon('chevron', 'chevron'));
     const list = make('div', 'series-list');
     for (const { course, progress } of group.courses) {
       const button = make('button', 'series-row');
