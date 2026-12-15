@@ -57,8 +57,9 @@ details > summary { list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
 .author-group + .author-group { border-top: 1px solid var(--line); }
 .author-summary { display: flex; align-items: center; gap: 15px; padding: 21px 22px; min-height: 84px; background: var(--paper); }
-.author-summary > .icon { color: #8b8b93; width: 24px; height: 24px; }
-.author-icon { width: 24px; height: 24px; flex: 0 0 auto; object-fit: contain; display: block; }
+.author-summary > .icon { color: #8b8b93; width: 28px; height: 28px; }
+.author-icon { width: 28px; height: 28px; flex: 0 0 auto; object-fit: contain; display: block; }
+.author-icon.is-avatar { border-radius: 50%; object-fit: cover; border: 1px solid var(--line); }
 .author-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .author-name { font-size: 16px; font-weight: 550; }
 .author-meta { color: var(--muted); font-size: 11px; }

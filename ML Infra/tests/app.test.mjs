@@ -158,7 +158,8 @@ test('UI flow: authors first, quiet resume banner, independent video history, no
   const hungyi = $('author-list').children.find(group => group.children[0].textContent.includes('李宏毅'));
   assert.equal(stanford.children[0].children[0].tagName, 'IMG');
   assert.equal(stanford.children[0].children[0].src, './assets/author-stanford.svg');
-  assert.equal(hungyi.children[0].children[0].tagName, 'SVG');
+  assert.equal(hungyi.children[0].children[0].tagName, 'IMG');
+  assert.equal(hungyi.children[0].children[0].src, './assets/author-hungyi.jpg');
   assert.equal(stanford.open, false);
   assert.equal(stanford.children[1].children.length, 2);
   stanford.open = true;

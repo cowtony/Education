@@ -42,14 +42,14 @@ test('Catalog validation catches typo, duplicate IDs, broken links, and missing 
   assert.throws(() => createCatalog([{ name: 'a.md', content: markdown }, { name: 'b.md', content: markdown }]));
 });
 
-test('All twelve checked-in collections build without network or secrets', async () => {
+test('All thirteen checked-in collections build without network or secrets', async () => {
   const directory = new URL('../collections/', import.meta.url);
   const files = [];
   for (const name of await readdir(directory)) files.push({ name, content: await readFile(new URL(name, directory), 'utf8') });
   const catalog = createCatalog(files);
-  assert.equal(catalog.courses.length, 12);
+  assert.equal(catalog.courses.length, 13);
   assert.deepEqual(groupCourses(catalog.courses, emptyState()).map(group => group.author), [
-    '王树森', '李宏毅', '李沐', '3Blue1Brown', 'Stanford',
+    '王树森', '李宏毅', '李沐', '3Blue1Brown', 'Andrew Ng', 'Stanford',
   ]);
   const stanford = groupCourses(catalog.courses, emptyState()).find(group => group.author === 'Stanford');
   assert.deepEqual(stanford.courses.map(item => item.course.id), ['stanford-cs221', 'stanford-cs229-2019', 'stanford-cs229-2026', 'stanford-cs336']);
@@ -61,6 +61,7 @@ test('All twelve checked-in collections build without network or secrets', async
     ['stanford-cs221', 60],
     ['stanford-cs229-2019', 23],
     ['stanford-cs229-2026', 17],
+    ['andrew-ng-structuring-ml', 22],
     ['stanford-cs336', 17],
     ['dive-into-deep-learning', 97],
   ]) {

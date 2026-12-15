@@ -12,17 +12,21 @@ const make = (tag, className, text) => {
   return element;
 };
 const AUTHOR_ICONS = {
-  Stanford: './assets/author-stanford.svg',
-  '3Blue1Brown': './assets/author-3blue1brown.svg',
+  王树森: { src: './assets/author-wangshusen.jpg', avatar: true },
+  李宏毅: { src: './assets/author-hungyi.jpg', avatar: true },
+  李沐: { src: './assets/author-limu.jpg', avatar: true },
+  '3Blue1Brown': { src: './assets/author-3blue1brown.svg', avatar: false },
+  'Andrew Ng': { src: './assets/author-andrew-ng.jpg', avatar: true },
+  Stanford: { src: './assets/author-stanford.svg', avatar: false },
 };
 function authorMark(author) {
-  const src = own(AUTHOR_ICONS, author);
-  if (!src) return icon('folder');
-  const img = make('img', 'author-icon');
-  img.src = src;
+  const mark = own(AUTHOR_ICONS, author);
+  if (!mark) return icon('folder');
+  const img = make('img', mark.avatar ? 'author-icon is-avatar' : 'author-icon');
+  img.src = mark.src;
   img.alt = '';
-  img.width = 24;
-  img.height = 24;
+  img.width = 28;
+  img.height = 28;
   img.setAttribute('aria-hidden', 'true');
   return img;
 }

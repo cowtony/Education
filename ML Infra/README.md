@@ -29,8 +29,8 @@ YouTube 播放器需要正常 HTTP(S) 来源和 Referer。
 
 ## 已实现
 
-- 十二个课程系列：王树森的推荐系统、RNN/NLP + Transformer、分布式机器学习、
-  强化学习，以及 CS221、CS229（2019 Anand Avati / Spring 2026）、CS336、动手学深度学习、3Blue1Brown、李宏毅机器学习 2021/2022。
+- 十三个课程系列：王树森的推荐系统、RNN/NLP + Transformer、分布式机器学习、
+  强化学习，以及 Andrew Ng（Structuring Machine Learning Projects）、CS221、CS229（2019 Anand Avati / Spring 2026）、CS336、动手学深度学习、3Blue1Brown、李宏毅机器学习 2021/2022。
 - 王树森分组按原清单保留四个系列，分别列出 45、13、4、21 个视频。
   强化学习原文档只有标题，视频链接补自作者公开 DRL 仓库，来源说明保存在课程 Markdown 中。
 - 默认首页是两级书架：先显示作者或学校，展开后才显示课程系列。
