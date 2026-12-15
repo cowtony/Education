@@ -41,8 +41,8 @@ test('Pinned authors surround other authors without changing series order', () =
   assert.deepEqual(groups.at(-1).courses.map(item => item.course.id), [first.id, second.id]);
 });
 
-test('Course completion counts finished videos, not a seek position or a guessed total', () => {
-  let state = recordProgress(emptyState(), first.id, sample(a, 100, false), 100);
+test('Course completion counts finished videos, not a mid-video position or a guessed total', () => {
+  let state = recordProgress(emptyState(), first.id, sample(a, 80, false), 100);
   assert.equal(courseProgress(first, state).completed, 0);
   assert.equal(courseProgress(first, state).total, 2);
   state = recordProgress(state, first.id, sample(a, 100, true), 200);
@@ -173,4 +173,39 @@ test('Course progress tracks watched and total duration when all lecture duratio
   const incomplete = { ...timed, videos: [{ id: a, title: 'First', duration: 1800 }, { id: b, title: 'Second' }] };
   assert.equal(courseProgress(incomplete, state).totalSeconds, null);
   assert.equal(courseProgress(incomplete, state).timeLabel, '已看 30m');
+});
+
+test('Near-end records count as completed for both live saves and existing localStorage entries', () => {
+  // 51:08 / 51:22 (14s left) and 49:58 / 49:58 (0s left) should both normalize to completed.
+  const raw = {
+    version: 1, active: { courseId: first.id, updatedAt: 200 }, settings: { rate: 1, rewind: 10 }, settingsAt: 0, queues: {},
+    courses: {
+      [first.id]: {
+        current: { videoId: b, index: 1, updatedAt: 200 },
+        videos: {
+          [a]: { position: 2998, duration: 2998, rate: 1, updatedAt: 100, completed: false, everCompleted: false, index: 0 },
+          [b]: { position: 3068, duration: 3082, rate: 1, updatedAt: 200, completed: false, everCompleted: false, index: 1 },
+        },
+      },
+    },
+  };
+  const storage = disk();
+  storage.setItem(STORAGE_KEY, JSON.stringify(raw));
+  const store = new ProgressStore(storage);
+  assert.equal(store.state.courses[first.id].videos[a].completed, true);
+  assert.equal(store.state.courses[first.id].videos[b].completed, true);
+  assert.equal(courseProgress(first, store.state).completed, 2);
+  assert.equal(videoProgress(store.state.courses[first.id].videos[b]).status, '已完成');
+  assert.equal(videoProgress(store.state.courses[first.id].videos[b]).percent, 100);
+
+  // 35s remaining on a 51m lecture is still in progress.
+  const unfinished = recordProgress(emptyState(), first.id, { videoId: a, position: 3047, duration: 3082, rate: 1, index: 0, completed: false }, 300);
+  assert.equal(unfinished.courses[first.id].videos[a].completed, false);
+  assert.equal(courseProgress(first, unfinished).completed, 0);
+
+  // Short videos use a 5% tail (6s on a 120s clip).
+  const shortDone = recordProgress(emptyState(), first.id, { videoId: a, position: 115, duration: 120, rate: 1, index: 0, completed: false }, 400);
+  const shortOngoing = recordProgress(emptyState(), first.id, { videoId: a, position: 110, duration: 120, rate: 1, index: 0, completed: false }, 400);
+  assert.equal(shortDone.courses[first.id].videos[a].completed, true);
+  assert.equal(shortOngoing.courses[first.id].videos[a].completed, false);
 });

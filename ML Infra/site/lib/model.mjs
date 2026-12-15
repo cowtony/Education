@@ -9,6 +9,11 @@ const assert = (condition, message) => { if (!condition) throw new Error(message
 const validCourseId = value => typeof value === 'string' && COURSE_ID.test(value);
 const validVideoId = value => typeof value === 'string' && VIDEO_ID.test(value);
 
+export function isNearEnd(position, duration) {
+  if (!finite(position) || !finite(duration) || duration <= 0) return false;
+  return duration - position <= Math.min(30, duration * 0.05);
+}
+
 export function emptyState() {
   return { version: 1, active: null, settings: { rate: 1, rewind: 10 }, settingsAt: 0, courses: map(), queues: map() };
 }
@@ -45,10 +50,12 @@ export function normalizeState(input) {
       assert(finite(record.position) && finite(record.duration) && finite(record.rate, .25, 4) && finite(record.updatedAt) && typeof record.completed === 'boolean', '无效的播放位置');
       assert(record.everCompleted === undefined || typeof record.everCompleted === 'boolean', '无效的完成状态');
       assert(record.index === undefined || record.index === null || Number.isInteger(record.index) && finite(record.index, 0, 9999), '无效的视频序号');
+      const position = record.duration > 0 ? Math.min(record.position, record.duration) : record.position;
+      const completed = record.completed || isNearEnd(position, record.duration);
       videos[videoId] = {
-        position: record.duration > 0 ? Math.min(record.position, record.duration) : record.position,
-        duration: record.duration, rate: record.rate, updatedAt: record.updatedAt, completed: record.completed,
-        everCompleted: record.completed || !!record.everCompleted, index: record.index ?? null,
+        position,
+        duration: record.duration, rate: record.rate, updatedAt: record.updatedAt, completed,
+        everCompleted: completed || !!record.everCompleted, index: record.index ?? null,
       };
     }
     assert(object(course.current) && validVideoId(course.current.videoId) && own(videos, course.current.videoId), '无效的当前视频');
@@ -94,10 +101,12 @@ export function recordProgress(state, courseId, snapshot, now = Date.now()) {
   const course = own(next.courses, courseId) || { current: null, videos: map() };
   const previous = own(course.videos, snapshot.videoId);
   course.current = { videoId: snapshot.videoId, index: snapshot.index, updatedAt: now };
+  const position = snapshot.duration > 0 ? Math.min(snapshot.position, snapshot.duration) : snapshot.position;
+  const completed = !!snapshot.completed || isNearEnd(position, snapshot.duration);
   course.videos[snapshot.videoId] = {
-    position: snapshot.duration > 0 ? Math.min(snapshot.position, snapshot.duration) : snapshot.position,
-    duration: snapshot.duration, rate: snapshot.rate, updatedAt: now, completed: !!snapshot.completed,
-    everCompleted: !!(snapshot.completed || previous?.everCompleted), index: snapshot.index,
+    position,
+    duration: snapshot.duration, rate: snapshot.rate, updatedAt: now, completed,
+    everCompleted: !!(completed || previous?.everCompleted), index: snapshot.index,
   };
   next.courses[courseId] = course;
   next.active = { courseId, updatedAt: now };

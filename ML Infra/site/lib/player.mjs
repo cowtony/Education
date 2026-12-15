@@ -1,4 +1,4 @@
-import { resumePlan, own, VIDEO_ID } from './model.mjs';
+import { resumePlan, own, VIDEO_ID, isNearEnd } from './model.mjs';
 
 // Player events can precede onReady (notably while the iframe is being replaced).
 // A session owns one course and ignores all events after disposal.
@@ -82,7 +82,7 @@ export class PlaybackSession {
     if (this.state === 1) this.lastActiveSnapshot = snapshot;
     const old = own(this.store.state.courses, this.course.id);
     const record = old && own(old.videos, snapshot.videoId);
-    const value = { ...snapshot, completed: completed || this.finishedId === snapshot.videoId || (this.state === 0 && !!record?.completed) };
+    const value = { ...snapshot, completed: completed || isNearEnd(snapshot.position, snapshot.duration) || this.finishedId === snapshot.videoId || (this.state === 0 && !!record?.completed) };
     const signature = JSON.stringify(value);
     // Closing an unchanged paused player must not make an old position newer than a backup.
     if (signature === this.lastSavedSnapshot) return;
@@ -133,7 +133,7 @@ export class PlaybackSession {
         // Mobile playlists can advance directly from the tail of a lecture without emitting ENDED (0).
         const prev = this.lastActiveSnapshot;
         if (prev && prev.videoId === this.lastPlayedId && snapshot.videoId !== prev.videoId &&
-            snapshot.index === prev.index + 1 && prev.duration > 0 && prev.duration - prev.position <= 10 &&
+            snapshot.index === prev.index + 1 && isNearEnd(prev.position, prev.duration) &&
             this.finishedId !== prev.videoId) {
           this.finishedId = prev.videoId;
           this.store.save(this.course.id, { ...prev, position: prev.duration, completed: true });

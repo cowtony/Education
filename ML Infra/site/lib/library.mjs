@@ -1,4 +1,4 @@
-import { own, currentRecord, formatTime, formatDuration } from './model.mjs';
+import { own, currentRecord, formatTime, formatDuration, isNearEnd } from './model.mjs';
 
 const AUTHOR_POSITION = new Map([['王树森', 0], ['李宏毅', 1], ['Stanford', 3]]);
 
@@ -11,9 +11,10 @@ export function courseQueue(course, state) {
 export function videoProgress(record, fallbackDuration = 0) {
   const knownDuration = fallbackDuration > 0 ? fallbackDuration : 0;
   if (!record) return { status: '未开始', time: knownDuration ? formatTime(knownDuration) : '', percent: 0, completed: false };
-  const completed = record.completed || !!record.everCompleted;
   const duration = record.duration > 0 ? record.duration : knownDuration;
-  const percent = duration > 0 ? Math.min(100, Math.floor(record.position / duration * 100)) : null;
+  const nearEnd = isNearEnd(record.position, duration);
+  const completed = record.completed || !!record.everCompleted || nearEnd;
+  const percent = duration > 0 ? ((record.completed || nearEnd) ? 100 : Math.min(100, Math.floor(record.position / duration * 100))) : null;
   return {
     status: completed ? '已完成' : '学习中',
     time: formatTime(record.position) + (duration > 0 ? ' / ' + formatTime(duration) : ''),
@@ -46,9 +47,9 @@ export function courseProgress(course, state) {
   const records = own(state.courses, course.id)?.videos || {};
   const metaById = new Map(course.videos.map(video => [video.id, video]));
   const relevant = uniqueIds.length ? uniqueIds.map(id => own(records, id)).filter(Boolean) : Object.values(records);
-  const completed = relevant.filter(record => record.completed || record.everCompleted).length;
   const total = uniqueIds.length || null;
 
+  let completed = 0;
   let watchedSeconds = 0;
   let totalSeconds = uniqueIds.length ? 0 : null;
   if (uniqueIds.length) {
@@ -59,13 +60,15 @@ export function courseProgress(course, state) {
       if (duration > 0 && totalSeconds !== null) totalSeconds += duration;
       else totalSeconds = null;
       if (record) {
-        const done = record.completed || !!record.everCompleted;
+        const done = record.completed || !!record.everCompleted || isNearEnd(record.position, duration);
+        if (done) completed += 1;
         watchedSeconds += done && duration > 0 ? duration : (duration > 0 ? Math.min(record.position, duration) : record.position);
       }
     }
   } else {
     for (const record of relevant) {
-      const done = record.completed || !!record.everCompleted;
+      const done = record.completed || !!record.everCompleted || isNearEnd(record.position, record.duration);
+      if (done) completed += 1;
       watchedSeconds += done && record.duration > 0 ? record.duration : (record.duration > 0 ? Math.min(record.position, record.duration) : record.position);
     }
   }

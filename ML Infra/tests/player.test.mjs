@@ -268,6 +268,18 @@ test('Skipping early to the next video never marks the unfinished lecture comple
   assert.equal(store.state.courses[course.id].videos[a].everCompleted, false);
 });
 
+test('Pausing or closing near the end of a lecture marks it complete without ENDED', () => {
+  const { session, player, store } = setup();
+  player.duration = 3082;
+  session.attach(player);
+  session.onState(5);
+  session.onState(1);
+  player.position = 3068;
+  session.onState(2);
+  assert.equal(store.state.courses[course.id].videos[a].completed, true);
+  assert.equal(store.state.courses[course.id].videos[a].everCompleted, true);
+});
+
 test('Runtime videoTitle falls back cleanly when player exposes getVideoData', () => {
   const { session, player } = setup();
   player.getVideoData = () => ({ title: '  Live Lecture Title  ' });
